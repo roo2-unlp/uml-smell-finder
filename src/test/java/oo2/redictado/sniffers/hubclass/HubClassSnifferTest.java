@@ -533,6 +533,108 @@ public class HubClassSnifferTest {
                 """, 3);
     }
 
+    @Test
+    public void test28DependenciaConFlechaHaciaLaIzquierdaCuenta() {
+        assertHubDetected("""
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                H <.. A
+                H <.. B
+                H <.. C
+                @enduml
+                """, 3);
+    }
+
+    @Test
+    public void test29RelacionesConDireccionIndicadaCuentan() {
+        assertHubDetected("""
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                A -up-> H
+                B -left-> H
+                C -down-> H
+                @enduml
+                """, 3);
+    }
+
+    @Test
+    public void test30RelacionesConMultiplicidadYEtiquetaCuentan() {
+        assertHubDetected("""
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                A "1" --> "*" H : usa
+                B "1" o-- "*" H : contiene
+                C "1" ..> "*" H : depende
+                @enduml
+                """, 3);
+    }
+
+    @Test
+    public void test31NombreCitadoYAliasCuentanComoLaClaseDeclarada() {
+        String code = """
+                @startuml
+                class "Hub Central" as H
+                class A
+                class B
+                class C
+                A --> H
+                B --> "Hub Central"
+                C ..> H
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().get(0);
+        assertEquals("HubClassSniffer", aroma.name());
+        assertEquals(2, aroma.line());
+        assertEquals("Hub Central es una Hub Class: la conocen 3 clases.", aroma.message());
+    }
+
+    @Test
+    public void test32MiembrosExternosConTipoHCuenta() {
+        assertHubDetected("""
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                A : -dato : H
+                B : +procesar(dato : H) : void
+                C : +obtener() : H
+                @enduml
+                """, 3);
+    }
+
+    @Test
+    public void test33TipoHAnidadoEnGenericosCuenta() {
+        assertHubDetected("""
+                @startuml
+                class H
+                class A {
+                    -datos : List<Map<String, H> >
+                }
+                class B {
+                    +procesar(datos : List<H>) : void
+                }
+                class C {
+                    +obtener() : Map<String, H >
+                }
+                @enduml
+                """, 3);
+    }
+
     private void assertHubDetected(String code, int knownBy) {
         AromaReport report = finder.sniff(code);
 
