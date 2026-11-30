@@ -44,3 +44,5 @@ mvn -q compile exec:java -Dexec.args="--sniffers HubClassSniffer \"documentation
 ```
 
 Si el diagrama no tiene Hub Classes, el reporte indica `The diagram smells good.`.
+
+La implementación del recorrido, las estructuras usadas para contar dependencias y el tratamiento de direcciones, tipos y alias se explica en [Implementación del Hub Class Sniffer](./Implementacion%20del%20Hub%20Class%20Sniffer.md).
