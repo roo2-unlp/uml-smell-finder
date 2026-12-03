@@ -28,6 +28,32 @@ class Prueba {
 Prueba : data2 : String 
 @enduml
 
+## Detectar variables sin tipo:
+
+Una variable sin tipo es un elemento de una clase concreta, abstracta o de una interfaz que no posee paréntesis al final del nombre y que no tiene ningún tipo definido, ni inmediatamente antes del nombre ni después del nombre mediante ‘:’ y el tipo: ‘- variable’ es una variable sin tipo, mientras que ‘- int variable’ y ‘- variable : int’ no lo son. Un valor inicial no define el tipo: ‘- pin = 1234’ es una variable sin tipo. Se detecta tanto si está definida dentro de una clase: class prueba{ - variable } como por fuera haciendo referencia a la misma: ‘prueba : - variable’.
+Formas posibles de definir variables sin tipo: 
+@startuml
+class Prueba {
+  + data
+}
+
+Prueba : + data2
+@enduml
+
+## Detectar métodos sin tipo de retorno:
+
+Un método sin tipo de retorno es un elemento de una clase concreta, abstracta o de una interfaz que posee paréntesis al final del nombre pero no tiene el tipo de retorno definido, ni inmediatamente antes del nombre ni después de los paréntesis mediante ‘:’ y el tipo: ‘- metodo()’ es un método sin tipo de retorno, mientras que ‘- int metodo()’ y ‘- metodo() : int’ no lo son. Los tipos de los parámetros no se tienen en cuenta: ‘+ calcular(int a, int b)’ es un método sin tipo de retorno. Se detecta tanto si está definido dentro de una clase: class prueba{ + metodo() } como por fuera haciendo referencia a la misma: ‘prueba : + metodo()’.
+Formas posibles de definir métodos sin tipo de retorno: 
+@startuml
+class Prueba {
+  + method()
+}
+
+Prueba : + method2()
+@enduml
+
+Un mismo elemento puede tener más de un problema a la vez: ‘+ saldo’ es una variable pública y además sin tipo, y ‘saldo’ es una variable sin visibilidad explícita y además sin tipo. En ese caso se agrega un aroma por cada problema, primero el de visibilidad y después el de tipo.
+
 # ¿Cómo funciona nuestro visitor?
 Para detectar correctamente variables públicas, variables sin visibilidad explicita, métodos sin tipo de retorno y variables sin tipo, nuestro visitor realiza dos recorridos al árbol de un diagrama.
 En el primer recorrido nuestro visitor guarda en una variable set unsupportedClasses aquellas declaraciones de clases sobre las que decidimos no realizar una evaluación (aquellas que no sean clases concretas, abstractas o interfaces).
@@ -155,4 +181,105 @@ mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer d
   4. class Cuenta {-saldo : double}
 	note right of Cuenta
 		+ saldo : double
+	end note
+
+## Tests que deberían devolver que el diagrama contiene variables sin tipo dentro de una clase:
+  1. class| interface| abstract Prueba{- variable}
+  2. class| interface| abstract Prueba{# variable}
+  3. class| interface| abstract Prueba{~variable}
+  4. class| interface| abstract Prueba{- {static} contador}
+  5. class| interface| abstract Prueba{- pin = 1234}
+  6. class| interface| abstract Prueba{+ saldo} (también devuelve variable pública)
+  7. class| interface| abstract Prueba{saldo} (también devuelve variable sin visibilidad explícita)
+
+## Tests que deberían devolver que el diagrama contiene variables sin tipo definidas por fuera de la clase:
+  1. class| interface| abstract Prueba
+	Prueba : - alias
+  2. class| interface| abstract Prueba
+	Prueba : - pin = 1234
+  3. class| interface| abstract Prueba
+	Prueba : + alias (también devuelve variable pública)
+  4. class| interface| abstract Prueba
+	Prueba : alias (también devuelve variable sin visibilidad explícita)
+  5. Cuenta : - alias
+  6. Prueba : - alias
+	class| interface| abstract Prueba
+
+## Tests que deberían devolver que el diagrama contiene métodos sin tipo de retorno dentro de una clase:
+  1. class| interface| abstract Prueba{+ method()}
+  2. class| interface| abstract Prueba{- method()}
+  3. class| interface| abstract Prueba{# method()}
+  4. class| interface| abstract Prueba{calcular()}
+  5. class| interface| abstract Prueba{+ calcular(int a, int b)}
+  6. class| interface| abstract Prueba{+ setX(x : int)}
+  7. class| interface| abstract Prueba{+ setY(y)}
+  8. class| interface| abstract Prueba{+ {abstract} validar()}
+  9. class| interface| abstract Prueba{+ {static} crear()}
+
+## Tests que deberían devolver que el diagrama contiene métodos sin tipo de retorno definidos por fuera de la clase:
+  1. class| interface| abstract Prueba
+	Prueba : + method()
+  2. class| interface| abstract Prueba
+	Prueba : metodo()
+  3. class| interface| abstract Prueba
+	Prueba : + calcular(int a, int b)
+  4. Cuenta : + method()
+  5. Prueba : + method()
+	class| interface| abstract Prueba
+
+## Tests que no deberían devolver variables sin tipo ni métodos sin tipo de retorno:
+  1. class| interface| abstract Prueba{- int variable}
+  2. class| interface| abstract Prueba{- lista : List<String>}
+  3. class| interface| abstract Prueba{- List<String> lista}
+  4. class| interface| abstract Prueba{- ids : int[]}
+  5. class| interface| abstract Prueba{- int[] ids}
+  6. class| interface| abstract Prueba{- pin : int = 1234}
+  7. class| interface| abstract Prueba{- setX(x) : void}
+  8. class| interface| abstract Prueba{+ void guardar(String ruta)}
+  9. class| interface| abstract Prueba{+ method() : void}
+  10. class| interface| abstract Prueba{+ List<String> listar()}
+  11. class| interface| abstract Prueba{+ listar() : List<String>}
+  12. class| interface| abstract Prueba{+ int[] ids()}
+  13. class| interface| abstract Prueba
+	Prueba : - String alias
+  14. class| interface| abstract Prueba
+	Prueba : + int method()
+  15. enum| entity| annotation| exception| metaclass| stereotype| protocol| struct Prueba{- data
+	+ metodo()}
+  16. enum Prueba
+	Prueba : - alias
+	Prueba : + method()
+  17. Prueba : - alias
+	Prueba : + method()
+	enum Prueba
+  18. class| interface| abstract Prueba{- nombre} (devuelve variable sin tipo, pero no método sin tipo de retorno)
+
+## Tests que encuentren los cuatro problemas en un mismo diagrama (aquellos con el símbolo asterisco a modo ilustrativo) e ignoren lo que no.
+  1. class Cuenta {
+	+saldo * (variable pública y sin tipo)
+	alias * (variable sin visibilidad explícita y sin tipo)
+	-pin : int
+	+depositar(monto : double) * (método sin tipo de retorno)
+	+getSaldo() : double
+  }
+	Cuenta : codigo : int * (variable sin visibilidad explícita)
+  2. class A {- x} * (variable sin tipo)
+	interface B {+calcular()} * (método sin tipo de retorno)
+	enum C {y
+	+listar()}
+	D : + z * (variable pública y sin tipo)
+	C : + w
+  3. class Cuenta {
+	-saldo : double
+	-int pin
+	# alias : List<String>
+	+depositar(monto : double) : void
+	+int getPin()
+  }
+	Cuenta : - codigo : int
+	Cuenta : + getCodigo() : int
+  4. class Cuenta {-saldo : double}
+	note right of Cuenta
+		- alias
+		+ calcular()
 	end note
