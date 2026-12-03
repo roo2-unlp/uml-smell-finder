@@ -1,0 +1,29 @@
+@startuml
+class Pedido {
+    +total : double
+    cliente : String
+    +notas
+    codigo
+    -estado : int
+    +calcular() : double
+    confirmar()
+}
+interface Cobrable {
+    +monto : double
+    cobrar()
+}
+class Cliente
+Cliente : + email
+Cliente : telefono : String
+enum Estado {
+    + valor : int
+    valor2 : int
+}
+class Limpia {
+    -id : int
+    +getId() : int
+}
+note right of Pedido
+    + total : double
+end note
+@enduml

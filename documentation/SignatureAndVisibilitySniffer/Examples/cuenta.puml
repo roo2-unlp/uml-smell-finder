@@ -1,0 +1,16 @@
+@startuml
+class Cuenta {
+    +saldo : double
+    -pin : int
+    alias : String
+    +getSaldo() : double
+}
+interface Auditable {
+    +fechaAlta : String
+    estado : int
+}
+class Titular
+Titular : + dni : int
+Titular : apellido : String
+Titular : - edad : int
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+class Biblioteca {
+    -nombre
+    -libros : List<String>
+    -cantidad
+    +agregar()
+    +buscar() : String
+    +cantidadDeLibros()
+    -limpiar()
+}
+abstract class Prestamo {
+    #fecha
+    #calcularMulta()
+}
+class Socio
+Socio : - nombre
+Socio : + prestar()
+@enduml
