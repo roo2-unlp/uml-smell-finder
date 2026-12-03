@@ -59,9 +59,9 @@ public class SignatureAndVisibilitySnifferVisitor extends PlantUmlVisitor {
         if (signature.fieldSignature() != null) {
             if (visibility != null && visibility.PLUS() != null) smell(PUBLIC_MSG, ctx);
             if (visibility == null) smell(NO_VISIBILITY_MSG, ctx);
-            // sin tipo
+            if (signature.fieldSignature().type().isEmpty()) smell(NO_TYPE_MSG, ctx);
         }
-        // método sin tipo de retorno.
+        if (signature.methodSignature() != null && signature.methodSignature().type().isEmpty()) smell(NO_RETURN_TYPE_MSG, ctx);
     }
 
     private boolean isSupportedKind(PlantUmlParser.ClassDeclarationContext ctx) {

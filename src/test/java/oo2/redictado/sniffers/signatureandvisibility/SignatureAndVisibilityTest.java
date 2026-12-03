@@ -2352,7 +2352,7 @@ public class SignatureAndVisibilityTest {
         String code = """
                @startuml
                class A {
-                   -x
+                   - x
                }
                interface B {
                    +calcular()
