@@ -63,7 +63,7 @@ Agrega un aroma por cada detección.
 [`cuenta.puml`](../SignatureAndVisibility/Examples/cuenta.puml) tiene tres variables públicas declaradas y tres que no poseen visibilidad:
 
 ```bash
-mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibility/Examples/cuenta.puml"
+mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibilitySniffer/Examples/cuenta.puml"
 ```
 
 ```text
@@ -78,7 +78,7 @@ mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer d
 [`biblioteca.puml`](../SignatureAndVisibility/Examples/biblioteca.puml) tiene cuatro variables sin tipo declaradas y cinco métodos que no poseen tipo de retorno:
 
 ```bash
-mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibility/Examples/biblioteca.puml"
+mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibilitySniffer/Examples/biblioteca.puml"
 ```
 
 ```text
@@ -96,7 +96,7 @@ mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer d
 [`pedido.puml`](../SignatureAndVisibility/Examples/pedido.puml) tiene cuatro variables públicas, tres variables sin visibilidad, tres variables sin tipo de retorno y dos métodos que no poseen tipo de retorno:
 
 ```bash
-mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibility/Examples/pedido.puml"
+mvn -q compile exec:java -Dexec.args="--sniffers SignatureAndVisibilitySniffer documentation/SignatureAndVisibilitySniffer/Examples/pedido.puml"
 ```
 
 ```text
