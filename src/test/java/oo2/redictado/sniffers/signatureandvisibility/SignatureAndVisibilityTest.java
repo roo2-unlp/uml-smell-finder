@@ -65,10 +65,11 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "variables sin tipo", este caso va a reportar también ese olor (pasa a 2 aromas).
-        assertEquals(1, report.getAromas().size());
+        assertEquals(2, report.getAromas().size());
         assertEquals("The diagram has public variables.", report.getAromas().get(0).message());
         assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(1).message());
+        assertEquals(3, report.getAromas().get(1).line());
     }
 
     @Test
@@ -216,10 +217,11 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "variables sin tipo", este caso va a reportar también ese olor (pasa a 2 aromas).
-        assertEquals(1, report.getAromas().size());
+        assertEquals(2, report.getAromas().size());
         assertEquals("The diagram has variables without visibility.", report.getAromas().get(0).message());
         assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(1).message());
+        assertEquals(3, report.getAromas().get(1).line());
     }
 
     @Test
@@ -347,10 +349,11 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "variables sin tipo", este caso va a reportar también ese olor (pasa a 2 aromas).
-        assertEquals(1, report.getAromas().size());
+        assertEquals(2, report.getAromas().size());
         assertEquals("The diagram has public variables.", report.getAromas().get(0).message());
         assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(1).message());
+        assertEquals(3, report.getAromas().get(1).line());
     }
 
     @Test
@@ -440,10 +443,11 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "variables sin tipo", este caso va a reportar también ese olor (pasa a 2 aromas).
-        assertEquals(1, report.getAromas().size());
+        assertEquals(2, report.getAromas().size());
         assertEquals("The diagram has variables without visibility.", report.getAromas().get(0).message());
         assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(1).message());
+        assertEquals(3, report.getAromas().get(1).line());
     }
 
     @Test
@@ -749,44 +753,1058 @@ public class SignatureAndVisibilityTest {
     }
 
     // ---------- Variables sin tipo dentro de una clase: formas de definirlas ----------
+    // '+ saldo' y 'saldo' ya están cubiertos por testPublicVariableWithoutType y testVariableWithoutVisibilityAndWithoutType.
 
-    // Tests de variables sin tipo (con visibilidad, sin visibilidad, estáticas, etc.)
+    @Test
+    public void testPrivateVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("SignatureAndVisibilitySniffer", report.getAromas().get(0).name());
+    }
+
+    @Test
+    public void testProtectedVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   # variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testPackageVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   ~variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testStaticVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - {static} contador
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testVariableWithoutTypeWithInitialValue() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - pin = 1234
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Variables sin tipo dentro de otros tipos de declaración soportados ----------
 
-    // Tests de variables sin tipo en interface, abstract y abstract class
+    @Test
+    public void testVariableWithoutTypeInInterface() {
+        String code = """
+               @startuml
+               interface Prueba {
+                   - variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testVariableWithoutTypeInAbstractWithoutClassKeyword() {
+        String code = """
+               @startuml
+               abstract Prueba {
+                   - variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testVariableWithoutTypeInAbstractClass() {
+        String code = """
+               @startuml
+               abstract class Prueba {
+                   - variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Variables sin tipo definidas fuera de la clase (la clase se declara antes) ----------
+    // 'Prueba : + alias' y 'Prueba : alias' ya están cubiertos por testExternalPublicVariableWithoutType y testExternalVariableWithoutVisibilityAndWithoutType.
 
-    // Tests de variables sin tipo definidas con 'Clase : ...'
+    @Test
+    public void testExternalVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeWithInitialValue() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : - pin = 1234
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeInInterface() {
+        String code = """
+               @startuml
+               interface Prueba
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeInAbstractWithoutClassKeyword() {
+        String code = """
+               @startuml
+               abstract Prueba
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeInAbstractClass() {
+        String code = """
+               @startuml
+               abstract class Prueba
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Variables sin tipo definidas fuera de la clase: orden de declaración ----------
 
-    // Tests de variables sin tipo con la clase declarada después, sin declarar, con cuerpo y de tipos no soportados
+    @Test
+    public void testExternalVariableWithoutTypeOfUndeclaredClassIsReportedAsClass() {
+        String code = """
+               @startuml
+               Cuenta : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeWithClassDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : - alias
+               class Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeWithInterfaceDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : - alias
+               interface Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeWithAbstractClassDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : - alias
+               abstract class Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeOfClassWithBody() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - saldo : double
+               }
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(5, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeOfEnumDeclaredBeforeIsIgnored() {
+        String code = """
+               @startuml
+               enum Prueba
+               Prueba : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeOfEnumDeclaredAfterIsIgnored() {
+        String code = """
+               @startuml
+               Prueba : - alias
+               enum Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalVariableWithoutTypeOnlyForSupportedKinds() {
+        String code = """
+               @startuml
+               enum Estado
+               class Cuenta
+               Estado : - alias
+               Cuenta : - alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(5, report.getAromas().get(0).line());
+    }
 
     // ---------- Casos que no deben reportarse como variables sin tipo ----------
+    // '- valor : int' y 'Prueba : - alias : String' ya están cubiertos por testPrivateVariableIsNotReported y testExternalPrivateVariableIsNotReported.
 
-    // Tests de variables con tipo después de los dos puntos, con tipo antes del nombre, con tipo genérico o arreglo
+    @Test
+    public void testVariableWithTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - int variable
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithGenericTypeAfterColonIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - lista : List<String>
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithGenericTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - List<String> lista
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithArrayTypeAfterColonIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - ids : int[]
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithArrayTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - int[] ids
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithTypeAndInitialValueIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - pin : int = 1234
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalVariableWithTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : - String alias
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMethodWithUntypedParameterIsNotReportedAsVariableWithoutType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - setX(x) : void
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
 
     // ---------- Métodos sin tipo de retorno dentro de una clase: formas de definirlos ----------
+    // 'calcular()' ya está cubierto por testMethodWithoutVisibilityNorReturnTypeIsNotReportedAsVariable.
 
-    // Tests de métodos sin tipo de retorno (con y sin visibilidad, estáticos, con parámetros, etc.)
+    @Test
+    public void testPublicMethodWithoutReturnType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("SignatureAndVisibilitySniffer", report.getAromas().get(0).name());
+    }
+
+    @Test
+    public void testPrivateMethodWithoutReturnType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testProtectedMethodWithoutReturnType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   # method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testMethodWithoutReturnTypeWithTypedParameters() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + calcular(int a, int b)
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testMethodWithoutReturnTypeWithParameterTypeAfterColon() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + setX(x : int)
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testMethodWithoutReturnTypeWithUntypedParameter() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + setY(y)
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testAbstractMethodWithoutReturnType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + {abstract} validar()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testStaticMethodWithoutReturnType() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + {static} crear()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Métodos sin tipo de retorno dentro de otros tipos de declaración soportados ----------
 
-    // Tests de métodos sin tipo de retorno en interface, abstract y abstract class
+    @Test
+    public void testMethodWithoutReturnTypeInInterface() {
+        String code = """
+               @startuml
+               interface Prueba {
+                   + method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testMethodWithoutReturnTypeInAbstractWithoutClassKeyword() {
+        String code = """
+               @startuml
+               abstract Prueba {
+                   + method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testMethodWithoutReturnTypeInAbstractClass() {
+        String code = """
+               @startuml
+               abstract class Prueba {
+                   + method()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Métodos sin tipo de retorno definidos fuera de la clase (la clase se declara antes) ----------
+    // 'Prueba : + getVariable()' ya está cubierto por testExternalPublicMethodWithoutReturnTypeIsNotReportedAsVariable.
 
-    // Tests de métodos sin tipo de retorno definidos con 'Clase : ...'
+    @Test
+    public void testExternalMethodWithoutVisibilityNorReturnType() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : metodo()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeWithParameters() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : + calcular(int a, int b)
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeInInterface() {
+        String code = """
+               @startuml
+               interface Prueba
+               Prueba : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeInAbstractWithoutClassKeyword() {
+        String code = """
+               @startuml
+               abstract Prueba
+               Prueba : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeInAbstractClass() {
+        String code = """
+               @startuml
+               abstract class Prueba
+               Prueba : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
 
     // ---------- Métodos sin tipo de retorno definidos fuera de la clase: orden de declaración ----------
 
-    // Tests de métodos sin tipo de retorno con la clase declarada después, sin declarar, con cuerpo y de tipos no soportados
+    @Test
+    public void testExternalMethodWithoutReturnTypeOfUndeclaredClassIsReportedAsClass() {
+        String code = """
+               @startuml
+               Cuenta : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeWithClassDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : + method()
+               class Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeWithInterfaceDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : + method()
+               interface Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeWithAbstractClassDeclaredAfter() {
+        String code = """
+               @startuml
+               Prueba : + method()
+               abstract class Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(2, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeOfClassWithBody() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - saldo : double
+               }
+               Prueba : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(5, report.getAromas().get(0).line());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeOfEnumDeclaredBeforeIsIgnored() {
+        String code = """
+               @startuml
+               enum Prueba
+               Prueba : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeOfEnumDeclaredAfterIsIgnored() {
+        String code = """
+               @startuml
+               Prueba : + method()
+               enum Prueba
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalMethodWithoutReturnTypeOnlyForSupportedKinds() {
+        String code = """
+               @startuml
+               enum Estado
+               class Cuenta
+               Estado : + method()
+               Cuenta : + method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(5, report.getAromas().get(0).line());
+    }
 
     // ---------- Casos que no deben reportarse como métodos sin tipo de retorno ----------
+    // '+ getVariable() : int', 'calcular() : double', 'int calcular()' y sus versiones externas ya están cubiertos en 'Casos que no deben reportarse'.
 
-    // Tests de métodos con tipo de retorno después de los dos puntos o antes del nombre, y variables
+    @Test
+    public void testMethodWithVoidReturnTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + void guardar(String ruta)
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMethodWithVoidReturnTypeAfterColonIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + method() : void
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMethodWithGenericReturnTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + List<String> listar()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMethodWithGenericReturnTypeAfterColonIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + listar() : List<String>
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMethodWithArrayReturnTypeIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba {
+                   + int[] ids()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testExternalMethodWithReturnTypeBeforeNameIsNotReported() {
+        String code = """
+               @startuml
+               class Prueba
+               Prueba : + int method()
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testVariableWithoutTypeIsNotReportedAsMethod() {
+        String code = """
+               @startuml
+               class Prueba {
+                   - nombre
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+    }
+
+    // ---------- Variables sin tipo y métodos sin tipo de retorno en tipos de declaración que la heurística no contempla ----------
+
+    @Test
+    public void testMembersWithoutTypeInEnumAreIgnored() {
+        String code = """
+               @startuml
+               enum Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInEntityAreIgnored() {
+        String code = """
+               @startuml
+               entity Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInAnnotationAreIgnored() {
+        String code = """
+               @startuml
+               annotation Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInExceptionAreIgnored() {
+        String code = """
+               @startuml
+               exception Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInMetaclassAreIgnored() {
+        String code = """
+               @startuml
+               metaclass Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInStereotypeAreIgnored() {
+        String code = """
+               @startuml
+               stereotype Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInProtocolAreIgnored() {
+        String code = """
+               @startuml
+               protocol Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testMembersWithoutTypeInStructAreIgnored() {
+        String code = """
+               @startuml
+               struct Prueba {
+                   - data
+                   + metodo()
+               }
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
 
     // ---------- Casos que no deben reportarse dentro de una clase ----------
 
@@ -899,8 +1917,9 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "métodos sin tipo de retorno", este caso va a reportar también ese olor (pasa a 1 aroma).
-        assertFalse(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
     }
 
     // ---------- Casos que no deben reportarse fuera de la clase ----------
@@ -941,8 +1960,9 @@ public class SignatureAndVisibilityTest {
                """;
         AromaReport report = finder.sniff(code);
 
-        // OJO: cuando se integre "métodos sin tipo de retorno", este caso va a reportar también ese olor (pasa a 1 aroma).
-        assertFalse(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
     }
 
     @Test
@@ -1295,6 +2315,106 @@ public class SignatureAndVisibilityTest {
     // ---------- Combinaciones de los cuatro olores en un mismo diagrama ----------
 
     // Tests donde aparezcan juntos olores de visibilidad, de tipo y de retorno (por ejemplo, '+ saldo' es público y sin tipo a la vez)
+
+    @Test
+    public void testFourSmellsInOneClassAreReportedInOrder() {
+        String code = """
+               @startuml
+               class Cuenta {
+                   +saldo
+                   alias
+                   -pin : int
+                   +depositar(monto : double)
+                   +getSaldo() : double
+               }
+               Cuenta : codigo : int
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(6, report.getAromas().size());
+        assertEquals("The diagram has public variables.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(1).message());
+        assertEquals(3, report.getAromas().get(1).line());
+        assertEquals("The diagram has variables without visibility.", report.getAromas().get(2).message());
+        assertEquals(4, report.getAromas().get(2).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(3).message());
+        assertEquals(4, report.getAromas().get(3).line());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(4).message());
+        assertEquals(6, report.getAromas().get(4).line());
+        assertEquals("The diagram has variables without visibility.", report.getAromas().get(5).message());
+        assertEquals(9, report.getAromas().get(5).line());
+    }
+
+    @Test
+    public void testSmellsInSeveralClassesWithExternalMembers() {
+        String code = """
+               @startuml
+               class A {
+                   -x
+               }
+               interface B {
+                   +calcular()
+               }
+               enum C {
+                   y
+                   +listar()
+               }
+               D : + z
+               C : + w
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(4, report.getAromas().size());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(0).message());
+        assertEquals(3, report.getAromas().get(0).line());
+        assertEquals("The diagram has methods without return type.", report.getAromas().get(1).message());
+        assertEquals(6, report.getAromas().get(1).line());
+        assertEquals("The diagram has public variables.", report.getAromas().get(2).message());
+        assertEquals(12, report.getAromas().get(2).line());
+        assertEquals("The diagram has variables without type.", report.getAromas().get(3).message());
+        assertEquals(12, report.getAromas().get(3).line());
+    }
+
+    @Test
+    public void testCleanClassHasNoSmells() {
+        String code = """
+               @startuml
+               class Cuenta {
+                   -saldo : double
+                   -int pin
+                   # alias : List<String>
+                   +depositar(monto : double) : void
+                   +int getPin()
+               }
+               Cuenta : - codigo : int
+               Cuenta : + getCodigo() : int
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
+
+    @Test
+    public void testNoteWithMembersWithoutTypeIsIgnored() {
+        String code = """
+               @startuml
+               class Cuenta {
+                   -saldo : double
+               }
+               note right of Cuenta
+                   - alias
+                   + calcular()
+               end note
+               @enduml
+               """;
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+    }
 
     @Test
     public void testSyntaxError() {
