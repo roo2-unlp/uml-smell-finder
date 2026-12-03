@@ -9,8 +9,8 @@ class Biblioteca {
     -limpiar()
 }
 abstract class Prestamo {
-    #fecha
-    #calcularMulta()
+    # fecha
+    # calcularMulta()
 }
 class Socio
 Socio : - nombre
