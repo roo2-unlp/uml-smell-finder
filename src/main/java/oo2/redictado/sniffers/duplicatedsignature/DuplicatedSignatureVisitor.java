@@ -1,6 +1,7 @@
 package oo2.redictado.sniffers.duplicatedsignature;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,17 +14,32 @@ import oo2.redictado.plantuml.PlantUmlVisitor;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser;
 
 /**
- * Busca subclases de una misma superclase que declaran un método con la misma
- * firma, cuando ese método no está declarado en la superclase.
+ * Reporta un aroma cuando subclases de una misma superclase declaran un método
+ * con la misma firma y la superclase no declara ese método.
  *
- * Primero anota las clases del diagrama y al final busca las firmas duplicadas,
- * porque las flechas de herencia pueden aparecer antes que las clases.
+ * El visitor guarda las clases, las superclases y los métodos mientras recorre
+ * el diagrama. Busca las firmas duplicadas al final del recorrido. Espera al
+ * final porque una flecha de herencia puede aparecer antes que las clases.
+ *
+ * El visitor guarda las clases y las firmas como texto (String). Dos firmas son
+ * iguales si su texto es igual.
  */
 public class DuplicatedSignatureVisitor extends PlantUmlVisitor {
-    // Para cada clase, los nombres de sus superclases
-    private final Map<String, Set<String>> superclases = new LinkedHashMap<>();
-    // Para cada clase, sus firmas y el lugar donde está declarado cada método
-    private final Map<String, Map<String, ParserRuleContext>> metodos = new LinkedHashMap<>();
+
+    // Superclases de cada clase.
+    // Ejemplo: "Auto" -> {"Vehiculo"}
+    private final Map<String, Set<String>> superclasesDeCadaClase = new LinkedHashMap<>();
+
+    // Métodos de cada clase. La clave es la firma y el valor es el nodo del
+    // método en el árbol. El nodo da la línea del aroma.
+    // Ejemplo: "Auto" -> {"arrancarMotor() : void" -> nodo}
+    private final Map<String, Map<String, ParserRuleContext>> metodosDeCadaClase = new LinkedHashMap<>();
+
+    // Nombres de las interfaces del diagrama. El sniffer no las analiza.
+    // Ejemplo: {"Conducible"}
+    private final Set<String> interfaces = new HashSet<>();
+
+    // Clase que el visitor recorre en este momento.
     private String claseActual;
 
     @Override
@@ -33,9 +49,14 @@ public class DuplicatedSignatureVisitor extends PlantUmlVisitor {
         return null;
     }
 
+    // class Auto extends Vehiculo { ... }
     @Override
     public Void visitClassDeclaration(PlantUmlParser.ClassDeclarationContext ctx) {
         this.claseActual = this.nombre(ctx.className());
+        if (this.esInterfaz(ctx)) {
+            this.interfaces.add(this.claseActual);
+        }
+
         PlantUmlParser.ExtendsClauseContext extendsClause = ctx.classTail().extendsClause();
         if (extendsClause != null) {
             for (PlantUmlParser.TypeContext superclase : extendsClause.typeList().type()) {
@@ -45,16 +66,37 @@ public class DuplicatedSignatureVisitor extends PlantUmlVisitor {
         return visitChildren(ctx);
     }
 
+    // interface Conducible o class Conducible <<interface>>
+    private boolean esInterfaz(PlantUmlParser.ClassDeclarationContext ctx) {
+        if (ctx.classKind() != null && ctx.classKind().INTERFACE() != null) {
+            return true;
+        }
+        PlantUmlParser.StereotypeContext estereotipo = ctx.classTail().stereotype();
+        return estereotipo != null && estereotipo.getText().equals("<<interface>>");
+    }
+
+    // Auto : +arrancarMotor() : void
     @Override
     public Void visitMemberExternal(PlantUmlParser.MemberExternalContext ctx) {
         this.claseActual = this.nombre(ctx.className());
         return visitChildren(ctx);
     }
 
+    // +arrancarMotor() : void
     @Override
     public Void visitMethodSignature(PlantUmlParser.MethodSignatureContext ctx) {
-        this.metodos.computeIfAbsent(this.claseActual, clase -> new LinkedHashMap<>())
-                .putIfAbsent(this.firma(ctx), ctx);
+        String firma = this.firma(ctx);
+
+        if (!this.metodosDeCadaClase.containsKey(this.claseActual)) {
+            this.metodosDeCadaClase.put(this.claseActual, new LinkedHashMap<>());
+        }
+        Map<String, ParserRuleContext> metodosDeLaClase = this.metodosDeCadaClase.get(this.claseActual);
+
+        // Si la clase declara la misma firma dos veces, el visitor guarda solo el
+        // primer método.
+        if (!metodosDeLaClase.containsKey(firma)) {
+            metodosDeLaClase.put(firma, ctx);
+        }
         return null;
     }
 
@@ -63,85 +105,158 @@ public class DuplicatedSignatureVisitor extends PlantUmlVisitor {
         String flecha = ctx.ARROW().getText();
         String izquierda = this.nombre(ctx.relEndpoint(0).className());
         String derecha = this.nombre(ctx.relEndpoint(1).className());
-        if (flecha.startsWith("<|") && flecha.endsWith("-")) {
+
+        boolean superclaseALaIzquierda = flecha.startsWith("<|") && flecha.endsWith("-");
+        boolean superclaseALaDerecha = flecha.startsWith("-") && flecha.endsWith("|>");
+
+        if (superclaseALaIzquierda) {
             this.agregarSuperclase(derecha, izquierda);
-        } else if (flecha.startsWith("-") && flecha.endsWith("|>")) {
+        } else if (superclaseALaDerecha) {
             this.agregarSuperclase(izquierda, derecha);
         }
         return null;
     }
 
     private void agregarSuperclase(String subclase, String superclase) {
-        this.superclases.computeIfAbsent(subclase, clase -> new LinkedHashSet<>()).add(superclase);
+        if (!this.superclasesDeCadaClase.containsKey(subclase)) {
+            this.superclasesDeCadaClase.put(subclase, new LinkedHashSet<>());
+        }
+        this.superclasesDeCadaClase.get(subclase).add(superclase);
     }
 
     /**
-     * @return el texto de la firma, por ejemplo "acelerar(Integer) : void"
+     * Devuelve la firma del método como texto.
+     * Ejemplo: "cargarCombustible(Real) : Real"
+     *
+     * La firma tiene el nombre, los tipos de los parámetros y el tipo de retorno.
+     * No tiene los nombres de los parámetros ni la visibilidad. Si el método no
+     * tiene tipo de retorno, la firma usa "void".
      */
     private String firma(PlantUmlParser.MethodSignatureContext ctx) {
+        String nombre = ctx.IDENTIFIER().getText();
+
         List<String> tipos = new ArrayList<>();
         if (ctx.paramList() != null) {
             for (PlantUmlParser.ParamContext parametro : ctx.paramList().param()) {
                 tipos.add(this.tipo(parametro));
             }
         }
-        String retorno = ctx.type().isEmpty() ? "void" : ctx.type(ctx.type().size() - 1).getText();
-        return ctx.IDENTIFIER().getText() + "(" + String.join(", ", tipos) + ") : " + retorno;
+
+        String retorno = "void";
+        if (!ctx.type().isEmpty()) {
+            int ultimo = ctx.type().size() - 1;
+            retorno = ctx.type(ultimo).getText();
+        }
+
+        return nombre + "(" + String.join(", ", tipos) + ") : " + retorno;
     }
 
     private String tipo(PlantUmlParser.ParamContext parametro) {
-        // En cargar(Real) la gramática lee "Real" como un nombre: lo tomamos como el tipo
-        return parametro.type() != null ? parametro.type().getText() : parametro.IDENTIFIER().getText();
+        // En cargar(Real), la gramática lee "Real" como el nombre del parámetro.
+        // En ese caso, el visitor usa ese nombre como el tipo.
+        if (parametro.type() != null) {
+            return parametro.type().getText();
+        }
+        return parametro.IDENTIFIER().getText();
     }
 
+    // Devuelve el nombre de la clase sin comillas.
+    // Ejemplo: "Cuenta Corriente" -> Cuenta Corriente
     private String nombre(PlantUmlParser.ClassNameContext ctx) {
         return ctx.getText().replace("\"", "");
     }
 
     private void buscarFirmasDuplicadas() {
-        Map<String, List<String>> subclases = this.subclasesPorSuperclase();
-        for (String superclase : subclases.keySet()) {
-            this.compararSubclases(superclase, subclases.get(superclase));
+        Map<String, List<String>> subclasesDeCadaSuperclase = this.subclasesPorSuperclase();
+        for (String superclase : subclasesDeCadaSuperclase.keySet()) {
+            List<String> subclases = subclasesDeCadaSuperclase.get(superclase);
+            this.compararSubclases(superclase, subclases);
         }
     }
 
     /**
-     * Las clases con más de una superclase no se cuentan como subclases.
+     * Devuelve las subclases de cada superclase. Para eso, invierte el mapa de
+     * superclases.
+     * Ejemplo: {"Auto" -> {"Vehiculo"}, "Moto" -> {"Vehiculo"}}
+     * pasa a {"Vehiculo" -> ["Auto", "Moto"]}
+     *
+     * Una clase con más de una superclase no cuenta como subclase. Una interfaz
+     * no cuenta como subclase ni como superclase.
      */
     private Map<String, List<String>> subclasesPorSuperclase() {
-        Map<String, List<String>> subclases = new LinkedHashMap<>();
-        for (String clase : this.superclases.keySet()) {
-            Set<String> suyas = this.superclases.get(clase);
-            if (suyas.size() == 1) {
-                subclases.computeIfAbsent(suyas.iterator().next(), superclase -> new ArrayList<>()).add(clase);
+        Map<String, List<String>> subclasesDeCadaSuperclase = new LinkedHashMap<>();
+        for (String clase : this.superclasesDeCadaClase.keySet()) {
+            Set<String> superclasesDeLaClase = this.superclasesDeCadaClase.get(clase);
+            if (superclasesDeLaClase.size() != 1) {
+                continue;
             }
-        }
-        return subclases;
-    }
+            String unicaSuperclase = superclasesDeLaClase.iterator().next();
+            if (this.interfaces.contains(clase) || this.interfaces.contains(unicaSuperclase)) {
+                continue;
+            }
 
-    private void compararSubclases(String superclase, List<String> subclases) {
-        Map<String, List<String>> subclasesPorFirma = new LinkedHashMap<>();
-        for (String subclase : subclases) {
-            for (String firma : this.metodosDe(subclase).keySet()) {
-                subclasesPorFirma.computeIfAbsent(firma, f -> new ArrayList<>()).add(subclase);
+            if (!subclasesDeCadaSuperclase.containsKey(unicaSuperclase)) {
+                subclasesDeCadaSuperclase.put(unicaSuperclase, new ArrayList<>());
             }
+            subclasesDeCadaSuperclase.get(unicaSuperclase).add(clase);
         }
-        for (String firma : subclasesPorFirma.keySet()) {
-            List<String> conLaFirma = subclasesPorFirma.get(firma);
-            if (conLaFirma.size() >= 2 && !this.metodosDe(superclase).containsKey(firma)) {
-                String mensaje = "Firma duplicada: " + firma + " en " + this.enumerar(conLaFirma)
-                        + ", y no está en " + superclase;
-                this.smell(mensaje, this.metodosDe(conLaFirma.get(0)).get(firma));
-            }
-        }
-    }
-
-    private Map<String, ParserRuleContext> metodosDe(String clase) {
-        return this.metodos.getOrDefault(clase, Map.of());
+        return subclasesDeCadaSuperclase;
     }
 
     /**
-     * @return los nombres en forma de texto, por ejemplo "Auto, Moto y Camion"
+     * Revisa cada firma de las subclases una sola vez. Reporta un aroma si dos o
+     * más subclases declaran un método con esa firma y la superclase no lo declara.
+     */
+    private void compararSubclases(String superclase, List<String> subclases) {
+        Set<String> firmasRevisadas = new HashSet<>();
+        for (String subclase : subclases) {
+            for (String firma : this.metodosDe(subclase).keySet()) {
+                if (firmasRevisadas.contains(firma)) {
+                    continue;
+                }
+                firmasRevisadas.add(firma);
+
+                List<String> conLaFirma = this.subclasesConLaFirma(subclases, firma);
+                boolean hayDuplicado = conLaFirma.size() >= 2;
+                if (hayDuplicado && !this.superclaseTieneLaFirma(superclase, firma)) {
+                    this.reportar(superclase, firma, conLaFirma);
+                }
+            }
+        }
+    }
+
+    // Devuelve las subclases que declaran un método con la firma.
+    // containsKey compara el texto de las firmas.
+    private List<String> subclasesConLaFirma(List<String> subclases, String firma) {
+        List<String> resultado = new ArrayList<>();
+        for (String subclase : subclases) {
+            if (this.metodosDe(subclase).containsKey(firma)) {
+                resultado.add(subclase);
+            }
+        }
+        return resultado;
+    }
+
+    private boolean superclaseTieneLaFirma(String superclase, String firma) {
+        return this.metodosDe(superclase).containsKey(firma);
+    }
+
+    // Reporta el aroma en la línea del método de la primera subclase.
+    private void reportar(String superclase, String firma, List<String> conLaFirma) {
+        String mensaje = "Firma duplicada: " + firma + " en " + this.enumerar(conLaFirma)
+                + ", y no está en " + superclase;
+        ParserRuleContext lugar = this.metodosDe(conLaFirma.get(0)).get(firma);
+        this.smell(mensaje, lugar);
+    }
+
+    // Devuelve un mapa vacío si la clase no tiene métodos.
+    private Map<String, ParserRuleContext> metodosDe(String clase) {
+        return this.metodosDeCadaClase.getOrDefault(clase, Map.of());
+    }
+
+    /**
+     * Une los nombres en un texto.
+     * Ejemplo: ["Auto", "Moto", "Camion"] -> "Auto, Moto y Camion"
      */
     private String enumerar(List<String> nombres) {
         int ultimo = nombres.size() - 1;

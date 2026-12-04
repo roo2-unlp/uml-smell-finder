@@ -432,6 +432,38 @@ public class DuplicatedSignatureSnifferTest {
     }
 
     @Test
+    public void testNoReportaEntreInterfaces() {
+        String code = """
+                @startuml
+                interface Vehiculo
+                interface Auto extends Vehiculo {
+                    +arrancarMotor() : void
+                }
+                interface Moto extends Vehiculo {
+                    +arrancarMotor() : void
+                }
+                @enduml
+                """;
+        assertFalse(finder.sniff(code).stinks());
+    }
+
+    @Test
+    public void testNoReportaConEstereotipoInterface() {
+        String code = """
+                @startuml
+                class Vehiculo <<interface>>
+                class Auto <<interface>> extends Vehiculo {
+                    +arrancarMotor() : void
+                }
+                class Moto <<interface>> extends Vehiculo {
+                    +arrancarMotor() : void
+                }
+                @enduml
+                """;
+        assertFalse(finder.sniff(code).stinks());
+    }
+
+    @Test
     public void testNoReportaClasesConHerenciaMultiple() {
         // Solo herencia simple: una clase con más de una superclase no se analiza
         String code = """

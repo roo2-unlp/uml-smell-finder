@@ -1,21 +1,29 @@
 @startuml
 ' Este diagrama tiene el olor que detecta el DuplicatedSignatureSniffer
-class Vehiculo {
+abstract class Vehiculo {
     -patente : String
     +getPatente() : String
+    +{abstract} frenar() : void
 }
 
+' Olor: Auto y Moto declaran arrancarMotor() y cargarCombustible(), pero Vehiculo no
+' Sin olor: frenar() está declarado en Vehiculo
 class Auto extends Vehiculo {
     +arrancarMotor() : void
     +cargarCombustible(litros : Real) : Real
+    +frenar() : void
 }
 
 class Moto extends Vehiculo {
     +arrancarMotor() : void
     +cargarCombustible(cantidad : Real) : Real
+    +frenar() : void
 }
 
-class Bicicleta extends Vehiculo {
+' Sin olor: ninguna otra subclase declara pedalear()
+class Bicicleta {
     +pedalear() : void
 }
+
+Vehiculo <|-- Bicicleta
 @enduml
