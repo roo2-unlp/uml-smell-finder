@@ -12,6 +12,7 @@ import oo2.redictado.core.SnifferCatalog;
 import oo2.redictado.plantuml.PlantUml;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.DiagramContext;
 import oo2.redictado.sniffers.print.PrintSniffer;
+import oo2.redictado.sniffers.signatureandvisibility.SignatureAndVisibilitySniffer;
 
 /**
  * Runs the sniffers over a PlantUML file and prints the report.
@@ -49,6 +50,7 @@ public class UmlSmellFinder {
         SnifferCatalog<DiagramContext> catalog = new SnifferCatalog<>();
         // Add one line per sniffer
         catalog.add("PrintSniffer", params -> new PrintSniffer());
+        catalog.add("SignatureAndVisibilitySniffer", params -> new SignatureAndVisibilitySniffer());
         return catalog;
     }
 }
