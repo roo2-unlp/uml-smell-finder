@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import oo2.redictado.UmlSmellFinder;
 import oo2.redictado.core.Aroma;
 import oo2.redictado.core.AromaReport;
 import oo2.redictado.core.SmellFinder;
@@ -633,6 +634,155 @@ public class HubClassSnifferTest {
                 }
                 @enduml
                 """, 3);
+    }
+
+    @Test
+    public void test34MinimoDefinidoPorParametro() {
+        String code = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                A ..> H
+                B --> H
+                @enduml
+                """;
+
+        assertHubDetectedWith("HubClassSniffer:minimo=2", code, 2);
+    }
+
+    @Test
+    public void test35MinimoMasAltoQueLaMitad() {
+        String code = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                class D
+                class E
+                class F
+                class G
+                class I
+                class J
+                class K
+                A --> H
+                B o-- H
+                C *-- H
+                D ..> H
+                E --> H
+                @enduml
+                """;
+
+        assertFalse(sniffWith("HubClassSniffer:minimo=6", code).stinks());
+    }
+
+    @Test
+    public void test36PorcentajeDefinidoPorParametro() {
+        String code = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                class D
+                class E
+                class F
+                class G
+                class I
+                class J
+                A --> H
+                B o-- H
+                C *-- H
+                D ..> H
+                @enduml
+                """;
+
+        assertHubDetectedWith("HubClassSniffer:porcentaje=40", code, 4);
+    }
+
+    @Test
+    public void test37MinimoYPorcentajeJuntos() {
+        String code = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                class D
+                class E
+                class F
+                class G
+                class I
+                class J
+                A --> H
+                B o-- H
+                @enduml
+                """;
+
+        assertHubDetectedWith("HubClassSniffer:minimo=2:porcentaje=20", code, 2);
+    }
+
+    @Test
+    public void test38SinParametrosUsaLaMitadYUnMinimoDe3() {
+        String conocidaPor3 = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                class D
+                class E
+                class F
+                class G
+                A --> H
+                B ..> H
+                C *-- H
+                @enduml
+                """;
+        String conocidaPor4 = """
+                @startuml
+                class H
+                class A
+                class B
+                class C
+                class D
+                class E
+                class F
+                class G
+                A --> H
+                B ..> H
+                C *-- H
+                D o-- H
+                @enduml
+                """;
+
+        assertFalse(sniffWith("HubClassSniffer", conocidaPor3).stinks());
+        assertHubDetectedWith("HubClassSniffer", conocidaPor4, 4);
+    }
+
+    @Test
+    public void test39ParametrosInvalidos() {
+        assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:minimo=0"));
+        assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:porcentaje=101"));
+        assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:porcentaje=-1"));
+        assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:minimo=tres"));
+        assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:minimos=2"));
+    }
+
+    private AromaReport sniffWith(String spec, String code) {
+        return new SmellFinder<>(new PlantUml(), UmlSmellFinder.catalog().sniffers(spec)).sniff(code);
+    }
+
+    private void assertHubDetectedWith(String spec, String code, int knownBy) {
+        AromaReport report = sniffWith(spec, code);
+
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().get(0);
+        assertEquals("HubClassSniffer", aroma.name());
+        assertEquals(2, aroma.line());
+        assertEquals("H es una Hub Class: la conocen " + knownBy + " clases.", aroma.message());
     }
 
     private void assertHubDetected(String code, int knownBy) {
