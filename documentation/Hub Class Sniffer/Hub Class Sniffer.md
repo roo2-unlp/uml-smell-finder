@@ -45,4 +45,15 @@ mvn -q compile exec:java -Dexec.args="--sniffers HubClassSniffer \"documentation
 
 Si el diagrama no tiene Hub Classes, el reporte indica `The diagram smells good.`.
 
+La mitad y el mínimo de 3 son los valores por defecto, y se pueden cambiar por consola con dos parámetros:
+
+- `minimo`: la menor cantidad de clases que la tienen que conocer. Por defecto es 3 y tiene que ser al menos 1.
+- `porcentaje`: qué parte de las otras clases la tiene que conocer. Por defecto es 50 (la mitad) y tiene que estar entre 0 y 100.
+
+```bash
+mvn -q compile exec:java -Dexec.args="--sniffers HubClassSniffer:minimo=2:porcentaje=40 \"documentation/Hub Class Sniffer/ejemplo.puml\""
+```
+
+Se puede pasar uno solo, y el otro queda con su valor por defecto. El porcentaje también se redondea para arriba. Por ejemplo, con `porcentaje=40` en un diagrama de 10 clases, el 40% de las otras 9 da 3,6, así que la tienen que conocer 4. La cuenta queda `max(minimo, ceil((N - 1) * porcentaje / 100))`. Un valor fuera de rango o un parámetro con otro nombre es un error.
+
 La implementación del recorrido, las estructuras usadas para contar dependencias y el tratamiento de direcciones, tipos y alias se explica en [Implementación del Hub Class Sniffer](./Implementacion%20del%20Hub%20Class%20Sniffer.md).

@@ -8,12 +8,12 @@ Una Hub Class es una clase que muchas otras clases conocen. Esto puede concentra
 
 El sniffer busca referencias entrantes y cuenta las clases distintas que conocen a cada candidata. Considera asociaciones, agregaciones, composiciones, dependencias y el uso de una clase como tipo de atributo, parámetro o retorno. No cuenta herencia, implementación, autorreferencias ni relaciones salientes. Una misma clase cuenta una sola vez aunque la referencie de varias formas.
 
-Una clase se reporta como Hub cuando la conocen al menos `max(3, ceil((N - 1) / 2))` clases, donde `N` es la cantidad de clases del diagrama. Se genera un aroma por cada candidata que alcanza ese umbral.
+Una clase se reporta como Hub cuando la conocen al menos `max(minimo, ceil((N - 1) * porcentaje / 100))` clases, donde `N` es la cantidad de clases del diagrama. Por defecto `minimo` es 3 y `porcentaje` es 50, o sea `max(3, ceil((N - 1) / 2))`. Se genera un aroma por cada candidata que alcanza ese umbral.
 
 ## Responsabilidad de las funciones
 
 - `createVisitor` crea el visitor que analiza el diagrama.
-- `visitDiagram` coordina el análisis completo, calcula quién conoce a cada clase y genera los aromas de las que superan el umbral.
+- `visitDiagram` coordina el análisis completo, calcula quién conoce a cada clase y genera los aromas de las que alcanzan el umbral.
 - `visitClassDeclaration` registra cada clase y recoge referencias declaradas en sus atributos y métodos.
 - `visitMemberExternal` recoge referencias de atributos o métodos declarados fuera del cuerpo de una clase.
 - `visitRelationship` interpreta la dirección de las relaciones y omite herencia e implementación.
@@ -23,9 +23,10 @@ Una clase se reporta como Hub cuando la conocen al menos `max(3, ceil((N - 1) / 
 ## Archivos modificados
 
 - `src/main/java/oo2/redictado/sniffers/hubclass/HubClassSnifferVisitor.java`: contiene el recorrido y el cálculo de Hub Classes.
-- `src/main/java/oo2/redictado/UmlSmellFinder.java`: registra `HubClassSniffer` en el catálogo para que se pueda seleccionar desde la línea de comandos.
+- `src/main/java/oo2/redictado/sniffers/hubclass/HubClassSniffer.java`: lee los parámetros `minimo` y `porcentaje`, con 3 y 50 por defecto, y revisa que estén en rango.
+- `src/main/java/oo2/redictado/UmlSmellFinder.java`: registra `HubClassSniffer` en el catálogo con el constructor que recibe `SnifferParams`, para que se pueda seleccionar y configurar desde la línea de comandos.
 
-El sniffer (`HubClassSniffer`) delega en `HubClassSnifferVisitor`.
+El sniffer (`HubClassSniffer`) delega en `HubClassSnifferVisitor` y le pasa el mínimo y el porcentaje. Crea un visitor nuevo en cada análisis.
 
 ## Datos que reúne el visitor
 
@@ -74,7 +75,7 @@ Al terminar `visitChildren` en `visitDiagram`, se resuelven nombres y alias. Una
 - La herencia y la implementación no suman.
 - Una referencia saliente desde la candidata no la hace Hub.
 
-Con `N` declaraciones distintas, se exige `max(3, floor(N / 2))` clases conocedoras. Es equivalente a `max(3, ceil((N - 1) / 2))` para `N` entero. El cálculo usa `classes.size() / 2` con división entera de Java y luego aplica el mínimo de tres.
+Con `N` declaraciones distintas, las otras clases son `N - 1` y se exige `max(minimo, ceil((N - 1) * porcentaje / 100))` clases conocedoras. El redondeo para arriba se hace con enteros, `((N - 1) * porcentaje + 99) / 100`, para no depender de decimales. Con los valores por defecto da `max(3, ceil((N - 1) / 2))`.
 
 Por cada candidata que alcanza el umbral, el visitor llama a `smell` con el mensaje y el contexto de declaración. El framework agrega el nombre `HubClassSniffer` y el número de línea al `AromaReport`.
 
@@ -86,8 +87,14 @@ El catálogo de `UmlSmellFinder` registra el sniffer bajo el nombre `HubClassSni
 mvn -q compile exec:java -Dexec.args="--sniffers HubClassSniffer \"documentation/Hub Class Sniffer/ejemplo.puml\""
 ```
 
-También se ejecuta cuando se corre el catálogo completo, porque está registrado junto a los demás sniffers.
+También se ejecuta cuando se corre el catálogo completo, porque está registrado junto a los demás sniffers. En ese caso usa los valores por defecto.
+
+Los parámetros van después del nombre, separados por `:`:
+
+```bash
+mvn -q compile exec:java -Dexec.args="--sniffers HubClassSniffer:minimo=2:porcentaje=40 \"documentation/Hub Class Sniffer/ejemplo.puml\""
+```
 
 ## Cobertura de pruebas existente
 
-`src/test/java/oo2/redictado/sniffers/hubclass/HubClassSnifferTest.java` ya contiene casos para el umbral, relaciones dirigidas, dependencia, agregación, composición, atributos, parámetros, retornos, referencias repetidas, herencia, implementación, autorreferencias y relaciones salientes.
+`src/test/java/oo2/redictado/sniffers/hubclass/HubClassSnifferTest.java` ya contiene casos para el umbral, relaciones dirigidas, dependencia, agregación, composición, atributos, parámetros, retornos, referencias repetidas, herencia, implementación, autorreferencias y relaciones salientes. También prueba los parámetros `minimo` y `porcentaje`: cada uno por separado, los dos juntos, sin parámetros y con valores inválidos.
