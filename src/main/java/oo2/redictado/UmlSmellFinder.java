@@ -52,7 +52,7 @@ public class UmlSmellFinder {
         // Add one line per sniffer
         catalog.add("PrintSniffer", params -> new PrintSniffer());
         catalog.add("InterfaceCounterSniffer", params -> new InterfaceCounterSniffer());
-        catalog.add("HubClassSniffer", params -> new HubClassSniffer());
+        catalog.add("HubClassSniffer", HubClassSniffer::new);
         return catalog;
     }
 }

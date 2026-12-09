@@ -15,6 +15,13 @@ public class HubClassSnifferVisitor extends PlantUmlVisitor {
     private final Map<String, String> aliases = new LinkedHashMap<>();
     private final Map<String, Set<String>> knownBy = new LinkedHashMap<>();
     private final List<Reference> references = new ArrayList<>();
+    private final int minimum;
+    private final int percentage;
+
+    public HubClassSnifferVisitor(int minimum, int percentage) {
+        this.minimum = minimum;
+        this.percentage = percentage;
+    }
 
     @Override
     public Void visitDiagram(PlantUmlParser.DiagramContext ctx) {
@@ -29,7 +36,8 @@ public class HubClassSnifferVisitor extends PlantUmlVisitor {
         }
 
         // calculo del umbral de relaciones
-        int minimumKnownBy = Math.max(3, classes.size() / 2);
+        int otherClasses = classes.size() - 1;
+        int minimumKnownBy = Math.max(minimum, (otherClasses * percentage + 99) / 100);
         for (Map.Entry<String, PlantUmlParser.ClassDeclarationContext> entry : classes.entrySet()) {
             int count = knownBy.get(entry.getKey()).size();
             if (count >= minimumKnownBy) {
