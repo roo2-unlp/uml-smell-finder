@@ -771,6 +771,25 @@ public class HubClassSnifferTest {
         assertThrows(IllegalArgumentException.class, () -> UmlSmellFinder.catalog().sniffers("HubClassSniffer:minimos=2"));
     }
 
+    @Test
+    public void test40ConocidaPorUnaSolaClase() {
+        String code = """
+                @startuml
+                class H
+                class A
+                class B
+                A --> H
+                @enduml
+                """;
+
+        AromaReport report = sniffWith("HubClassSniffer:minimo=1", code);
+
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().get(0);
+        assertEquals(2, aroma.line());
+        assertEquals("H es una Hub Class: la conoce 1 clase.", aroma.message());
+    }
+
     private AromaReport sniffWith(String spec, String code) {
         return new SmellFinder<>(new PlantUml(), UmlSmellFinder.catalog().sniffers(spec)).sniff(code);
     }

@@ -41,7 +41,8 @@ public class HubClassSnifferVisitor extends PlantUmlVisitor {
         for (Map.Entry<String, PlantUmlParser.ClassDeclarationContext> entry : classes.entrySet()) {
             int count = knownBy.get(entry.getKey()).size();
             if (count >= minimumKnownBy) {
-                smell(entry.getKey() + " es una Hub Class: la conocen " + count + " clases.", entry.getValue());
+                String knownByText = count == 1 ? "la conoce 1 clase." : "la conocen " + count + " clases.";
+                smell(entry.getKey() + " es una Hub Class: " + knownByText, entry.getValue());
             }
         }
         return result;
