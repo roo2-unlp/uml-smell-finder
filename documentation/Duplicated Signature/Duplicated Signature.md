@@ -18,8 +18,24 @@ El sniffer no analiza las interfaces, escritas con `interface` o con el estereot
 
 [`ejemplo.puml`](./ejemplo.puml) tiene a `Auto` y `Moto` con dos métodos iguales que `Vehiculo` no declara. También declaran `frenar()`, pero ese método no se reporta porque `Vehiculo` lo declara como abstracto:
 
+El ejemplo usa `./mvnw` (Maven Wrapper). Este script trae su propia versión de Maven, así que no hace falta instalar Maven en la máquina. Si Maven está instalado en el sistema, se puede usar `mvn` en lugar del wrapper.
+
+Linux/macOS:
+
 ```bash
-mvn -q compile exec:java -Dexec.args="--sniffers DuplicatedSignatureSniffer \"documentation/Duplicated Signature/ejemplo.puml\""
+./mvnw -q compile exec:java -Dexec.args="--sniffers DuplicatedSignatureSniffer \"documentation/Duplicated Signature/ejemplo.puml\""
+```
+
+Windows (cmd):
+
+```cmd
+mvnw.cmd -q compile exec:java -Dexec.args="--sniffers DuplicatedSignatureSniffer ""documentation\Duplicated Signature\ejemplo.puml"""
+```
+
+Windows (cmd) con Maven instalado:
+
+```cmd
+mvn -q compile exec:java -Dexec.args="--sniffers DuplicatedSignatureSniffer ""documentation\Duplicated Signature\ejemplo.puml"""
 ```
 
 ```text
