@@ -1,7 +1,6 @@
 package oo2.redictado.sniffers.godclass;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -17,13 +16,13 @@ import oo2.redictado.plantuml.antlr4.PlantUmlParser.MethodSignatureContext;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.StereotypeContext;
 
 public class GodClassSnifferVisitor extends PlantUmlVisitor {
-    private final ConfiguracionGodClass configuracion;
+    private final EvaluadorGodClass evaluador;
     private final ClasificadorMetodos clasificadorMetodos;
     private final Map<String, ClaseMetricas> metricasPorClase;
 
-    public GodClassSnifferVisitor(ConfiguracionGodClass configuracion) {
+    public GodClassSnifferVisitor(EvaluadorGodClass evaluador) {
         super();
-        this.configuracion = Objects.requireNonNull(configuracion, "La configuracion no puede ser nula");
+        this.evaluador = Objects.requireNonNull(evaluador, "El evaluador no puede ser nulo");
         this.clasificadorMetodos = new ClasificadorMetodos();
         this.metricasPorClase = new LinkedHashMap<>();
     }
@@ -59,34 +58,9 @@ public class GodClassSnifferVisitor extends PlantUmlVisitor {
     }
 
     private void evaluarDiagrama() {
-        List<ClaseMetricas> clasesAnalizables = obtenerClasesAnalizables();
-        if (clasesAnalizables.size() < configuracion.minimoClases()) {
-            return;
+        for (ClaseMetricas godClass : evaluador.detectar(metricasPorClase.values())) {
+            reportarGodClass(godClass);
         }
-
-        CalculadorUmbralTukey calculador = new CalculadorUmbralTukey(configuracion.factorIqr());
-
-        List<Integer> listaNom = clasesAnalizables.stream()
-                .map(ClaseMetricas::getCantidadMetodosComportamiento)
-                .toList();
-        List<Integer> listaNoa = clasesAnalizables.stream()
-                .map(ClaseMetricas::getCantidadAtributosPropios)
-                .toList();
-
-        double umbralNom = calculador.calcularUmbral(listaNom, configuracion.minimoMetodos());
-        double umbralNoa = calculador.calcularUmbral(listaNoa, configuracion.minimoAtributos());
-
-        for (ClaseMetricas metricas : clasesAnalizables) {
-            if (metricas.superaAmbosUmbrales(umbralNom, umbralNoa)) {
-                reportarGodClass(metricas);
-            }
-        }
-    }
-
-    private List<ClaseMetricas> obtenerClasesAnalizables() {
-        return metricasPorClase.values().stream()
-                .filter(ClaseMetricas::esAnalizable)
-                .toList();
     }
 
     private void reportarGodClass(ClaseMetricas metricas) {

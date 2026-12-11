@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-class CalculadorUmbralTukey {
+class CalculadorUmbralTukey implements EstrategiaUmbral{
     private static final double PERCENTIL_Q1 = 0.25;
     private static final double PERCENTIL_Q3 = 0.75;
 
@@ -14,7 +14,8 @@ class CalculadorUmbralTukey {
         this.factorIqr = factorIqr;
     }
 
-    double calcularUmbral(List<Integer> valores, int piso) {
+    @Override 
+    public double calcularUmbral(List<Integer> valores, int piso) {
         if (valores.isEmpty()) {
             return piso;
         }
