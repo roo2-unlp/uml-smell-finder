@@ -16,12 +16,12 @@ import oo2.redictado.plantuml.antlr4.PlantUmlParser.MemberSignatureContext;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.MethodSignatureContext;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.StereotypeContext;
 
-class GodClassSnifferVisitor extends PlantUmlVisitor {
+public class GodClassSnifferVisitor extends PlantUmlVisitor {
     private final ConfiguracionGodClass configuracion;
     private final ClasificadorMetodos clasificadorMetodos;
     private final Map<String, ClaseMetricas> metricasPorClase;
 
-    GodClassSnifferVisitor(ConfiguracionGodClass configuracion) {
+    public GodClassSnifferVisitor(ConfiguracionGodClass configuracion) {
         super();
         this.configuracion = Objects.requireNonNull(configuracion, "La configuracion no puede ser nula");
         this.clasificadorMetodos = new ClasificadorMetodos();
@@ -77,20 +77,16 @@ class GodClassSnifferVisitor extends PlantUmlVisitor {
         double umbralNoa = calculador.calcularUmbral(listaNoa, configuracion.minimoAtributos());
 
         for (ClaseMetricas metricas : clasesAnalizables) {
-            if (superaAmbosUmbrales(metricas, umbralNom, umbralNoa)) {
+            if (metricas.superaAmbosUmbrales(umbralNom, umbralNoa)) {
                 reportarGodClass(metricas);
             }
         }
     }
+
     private List<ClaseMetricas> obtenerClasesAnalizables() {
         return metricasPorClase.values().stream()
                 .filter(ClaseMetricas::esAnalizable)
                 .toList();
-    }
-
-    private boolean superaAmbosUmbrales(ClaseMetricas metricas, double umbralNom, double umbralNoa) {
-        return metricas.getCantidadMetodosComportamiento() > umbralNom
-                && metricas.getCantidadAtributosPropios() > umbralNoa;
     }
 
     private void reportarGodClass(ClaseMetricas metricas) {
@@ -141,9 +137,7 @@ class GodClassSnifferVisitor extends PlantUmlVisitor {
             MethodSignatureContext metodo = firma.methodSignature();
             String nombreMetodo = metodo.IDENTIFIER().getText();
             int cantidadParametros = metodo.paramList() == null ? 0 : metodo.paramList().param().size();
-            if (clasificadorMetodos.esMetodoDeComportamiento(nombreMetodo, cantidadParametros, metricas.getNombreClase())) {
-                metricas.incrementarMetodos();
-            }
+            metricas.registrarMetodo(nombreMetodo, cantidadParametros, clasificadorMetodos);
         }
     }
 

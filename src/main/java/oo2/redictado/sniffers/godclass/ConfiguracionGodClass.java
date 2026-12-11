@@ -1,12 +1,12 @@
 package oo2.redictado.sniffers.godclass;
 
-record ConfiguracionGodClass(
+public record ConfiguracionGodClass(
         int minimoClases,
         int minimoMetodos,
         int minimoAtributos,
         double factorIqr
 ) {
-    ConfiguracionGodClass {
+    public ConfiguracionGodClass {
         if (minimoClases < 0) {
             throw new IllegalArgumentException("minimoClases no puede ser negativo: " + minimoClases);
         }

@@ -1,59 +1,60 @@
 package oo2.redictado.sniffers.godclass;
 
+import java.util.Objects;
+
 import org.antlr.v4.runtime.ParserRuleContext;
 
-class ClaseMetricas {
+public class ClaseMetricas {
     private final String nombreClase;
-    private ParserRuleContext primeraDeclaracion;
-    private boolean analizable;
-    private boolean excluida;
+    private EstadoAnalisisClase estado;
     private int cantidadMetodosComportamiento;
     private int cantidadAtributosPropios;
 
-    ClaseMetricas(String nombreClase) {
-        this.nombreClase = nombreClase;
+    public ClaseMetricas(String nombreClase) {
+        this.nombreClase = Objects.requireNonNull(nombreClase, "El nombre de la clase no puede ser nulo");
+        this.estado = new EstadoPendiente();
     }
 
-    void marcarComoAnalizable(ParserRuleContext contextoDeclaracion) {
-        if (this.excluida) {
-            return;
-        }
-        if (this.primeraDeclaracion == null) {
-            this.primeraDeclaracion = contextoDeclaracion;
-        }
-        this.analizable = true;
+    public void marcarComoAnalizable(ParserRuleContext contextoDeclaracion) {
+        this.estado = this.estado.marcarComoAnalizable(contextoDeclaracion);
     }
 
-    void marcarComoExcluida() {
-        this.excluida = true;
-        this.analizable = false;
+    public void marcarComoExcluida() {
+        this.estado = this.estado.marcarComoExcluida();
     }
 
-    void incrementarAtributos() {
+    public void incrementarAtributos() {
         this.cantidadAtributosPropios++;
     }
 
-    void incrementarMetodos() {
-        this.cantidadMetodosComportamiento++;
+    public void registrarMetodo(String nombreMetodo, int cantidadParametros, ClasificadorMetodos clasificador) {
+        if (clasificador.esMetodoDeComportamiento(nombreMetodo, cantidadParametros, this.nombreClase)) {
+            this.cantidadMetodosComportamiento++;
+        }
     }
 
-    String getNombreClase() {
+    public boolean superaAmbosUmbrales(double umbralNom, double umbralNoa) {
+        return this.cantidadMetodosComportamiento > umbralNom
+                && this.cantidadAtributosPropios > umbralNoa;
+    }
+
+    public String getNombreClase() {
         return nombreClase;
     }
 
-    ParserRuleContext getPrimeraDeclaracion() {
-        return primeraDeclaracion;
+    public ParserRuleContext getPrimeraDeclaracion() {
+        return this.estado.getPrimeraDeclaracion();
     }
 
-    boolean esAnalizable() {
-        return analizable && !excluida && primeraDeclaracion != null;
+    public boolean esAnalizable() {
+        return this.estado.esAnalizable();
     }
 
-    int getCantidadMetodosComportamiento() {
+    public int getCantidadMetodosComportamiento() {
         return cantidadMetodosComportamiento;
     }
 
-    int getCantidadAtributosPropios() {
+    public int getCantidadAtributosPropios() {
         return cantidadAtributosPropios;
     }
 }

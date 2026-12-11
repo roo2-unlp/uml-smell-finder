@@ -2,7 +2,7 @@ package oo2.redictado.sniffers.godclass;
 
 public class ClasificadorMetodos {
 
-    boolean esMetodoDeComportamiento(String nombreMetodo, int cantidadParametros, String nombreClase) {
+    public boolean esMetodoDeComportamiento(String nombreMetodo, int cantidadParametros, String nombreClase) {
         if (esConstructor(nombreMetodo, nombreClase)) {
             return false;
         }
