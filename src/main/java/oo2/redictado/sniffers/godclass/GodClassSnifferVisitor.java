@@ -1,9 +1,9 @@
 package oo2.redictado.sniffers.godclass;
 
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
-
+import java.util.Map;
+import java.util.Objects;
 
 import oo2.redictado.plantuml.PlantUmlVisitor;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.BodyItemContext;
@@ -16,19 +16,13 @@ import oo2.redictado.plantuml.antlr4.PlantUmlParser.MemberSignatureContext;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.MethodSignatureContext;
 import oo2.redictado.plantuml.antlr4.PlantUmlParser.StereotypeContext;
 
-public class GodClassSnifferVisitor extends PlantUmlVisitor {
-    private final int minimoClases;
-    private final int minimoMetodos;
-    private final int minimoAtributos;
-    private final double factorIqr;
+class GodClassSnifferVisitor extends PlantUmlVisitor {
+    private final ConfiguracionGodClass configuracion;
     private final Map<String, ClaseMetricas> metricasPorClase;
 
-    public GodClassSnifferVisitor(int minimoClases, int minimoMetodos, int minimoAtributos, double factorIqr) {
+    GodClassSnifferVisitor(ConfiguracionGodClass configuracion) {
         super();
-        this.minimoClases = minimoClases;
-        this.minimoMetodos = minimoMetodos;
-        this.minimoAtributos = minimoAtributos;
-        this.factorIqr = factorIqr;
+        this.configuracion = Objects.requireNonNull(configuracion, "La configuracion no puede ser nula");
         this.metricasPorClase = new LinkedHashMap<>();
     }
 
@@ -64,11 +58,11 @@ public class GodClassSnifferVisitor extends PlantUmlVisitor {
 
     private void evaluarDiagrama() {
         List<ClaseMetricas> clasesAnalizables = obtenerClasesAnalizables();
-        if (clasesAnalizables.size() < minimoClases) {
+        if (clasesAnalizables.size() < configuracion.minimoClases()) {
             return;
         }
 
-        CalculadorUmbralTukey calculador = new CalculadorUmbralTukey(factorIqr);
+        CalculadorUmbralTukey calculador = new CalculadorUmbralTukey(configuracion.factorIqr());
 
         List<Integer> listaNom = clasesAnalizables.stream()
                 .map(ClaseMetricas::getCantidadMetodosComportamiento)
@@ -77,8 +71,8 @@ public class GodClassSnifferVisitor extends PlantUmlVisitor {
                 .map(ClaseMetricas::getCantidadAtributosPropios)
                 .toList();
 
-        double umbralNom = calculador.calcularUmbral(listaNom, minimoMetodos);
-        double umbralNoa = calculador.calcularUmbral(listaNoa, minimoAtributos);
+        double umbralNom = calculador.calcularUmbral(listaNom, configuracion.minimoMetodos());
+        double umbralNoa = calculador.calcularUmbral(listaNoa, configuracion.minimoAtributos());
 
         for (ClaseMetricas metricas : clasesAnalizables) {
             if (superaAmbosUmbrales(metricas, umbralNom, umbralNoa)) {
@@ -98,7 +92,7 @@ public class GodClassSnifferVisitor extends PlantUmlVisitor {
     }
 
     private void reportarGodClass(ClaseMetricas metricas) {
-      smell("La clase " + metricas.getNombreClase() + " es una posible God Class.", metricas.getPrimeraDeclaracion());
+        smell("God Class: " + metricas.getNombreClase(), metricas.getPrimeraDeclaracion());
     }
 
     private ClaseMetricas obtenerOCrearMetricas(String nombreClase) {

@@ -10,10 +10,7 @@ public class GodClassSniffer extends PlantUmlSniffer {
     public static final int DEFAULT_MIN_ATTRIBUTES = 5;
     public static final double DEFAULT_IQR_FACTOR = 1.5;
 
-    private final int minClasses;
-    private final int minMethods;
-    private final int minAttributes;
-    private final double iqrFactor;
+    private final ConfiguracionGodClass configuracion;
 
     public GodClassSniffer() {
         this(DEFAULT_MIN_CLASSES, DEFAULT_MIN_METHODS, DEFAULT_MIN_ATTRIBUTES, DEFAULT_IQR_FACTOR);
@@ -29,14 +26,11 @@ public class GodClassSniffer extends PlantUmlSniffer {
     }
 
     public GodClassSniffer(int minClasses, int minMethods, int minAttributes, double iqrFactor) {
-        this.minClasses = minClasses;
-        this.minMethods = minMethods;
-        this.minAttributes = minAttributes;
-        this.iqrFactor = iqrFactor;
+        this.configuracion = new ConfiguracionGodClass(minClasses, minMethods, minAttributes, iqrFactor);
     }
 
     @Override
     protected PlantUmlVisitor createVisitor() {
-        return new GodClassSnifferVisitor(minClasses, minMethods, minAttributes, iqrFactor);
+        return new GodClassSnifferVisitor(configuracion);
     }
 }
