@@ -17,7 +17,7 @@ Detecta **clases que concentran una cantidad anormal de comportamiento y estado 
    - 5.1 [Fundamento del uso del Rango Intercuartílico (IQR)](#51-fundamento-del-uso-del-rango-intercuartílico-iqr)
    - 5.2 [Cálculo de cuartiles: método Tipo 7](#52-cálculo-de-cuartiles-método-tipo-7)
    - 5.3 [El umbral híbrido: cerca de Tukey con piso absoluto](#53-el-umbral-híbrido-cerca-de-tukey-con-piso-absoluto)
-   - 5.4 [Tamaño mínimo por defecto del diagrama](#54-tamaño-mínimo-por-defecto-del-diagrama)
+   - 5.4 [Diagramas pequeños ($n < 5$): régimen *Leave-One-Out*](#54-diagramas-pequeños-n--5-régimen-leave-one-out)
    - 5.5 [Parámetros configurables](#55-parámetros-configurables)
 6. [Regla de decisión](#6-regla-de-decisión)
 7. [Casos de prueba](#7-casos-de-prueba)
@@ -185,36 +185,59 @@ Cuando el diagrama es grande y sus clases tienen tamaño elevado, la cerca de Tu
 | `minAttributes` | **5** | **6 o más** atributos propios | Umbral semántico **`FEW`** (*"unos pocos"*, límite superior = 5) utilizado en las estrategias de detección de **Lanza y Marinescu (2006)** |
 
 
-### 5.4 Tamaño mínimo por defecto del diagrama
+### 5.4 Diagramas pequeños ($n < 5$): régimen *Leave-One-Out*
 
-Si $n < 5$ (parámetro `minClasses`), el sniffer **no emite ningún aroma**. Con menos de 5 clases, calcular cuartiles carece de sustento estadístico y además no se cumple el mínimo necesario para que el método Tipo 7 excluya los valores extremos del cálculo de $Q_1$ y $Q_3$.
+Con $n < 5$, el cálculo de cuartiles (Tipo 7) pierde validez estadística por **efecto de enmascaramiento**:
+- Para $n \le 3$, es matemáticamente imposible que un valor supere $Q_3 + 1.5 \cdot IQR$ (el propio *outlier* infla la cerca más rápido de lo que crece).
+- Para $n = 4$, el valor máximo contamina el $25\%$ de $Q_3$.
+
+Para cubrir diagramas pequeños sin perder rigor estadístico en diagramas mayores, [`EvaluadorGodClass`](../../src/main/java/oo2/redictado/sniffers/godclass/EvaluadorGodClass.java) selecciona dinámicamente la estrategia de detección ([`EstrategiaDeteccion`](../../src/main/java/oo2/redictado/sniffers/godclass/EstrategiaDeteccion.java)) según la cantidad $n$ de clases analizables:
+
+| Rango de $n$ | Estrategia | Regla de detección |
+|---|---|---|
+| $n = 0$ | Sin evaluación | No emite aromas. |
+| $n = 1$ | Sin evaluación | No emite aromas (sin pares no existe anomalía relativa). |
+| $2 \le n < 5$ | [`EstrategiaLeaveOneOut`](../../src/main/java/oo2/redictado/sniffers/godclass/EstrategiaLeaveOneOut.java) + Piso | Para cada clase $c$, se calcula la mediana $\tilde{m}_{-c}$ de las otras $n - 1$ clases (excluyendo $c$ por índice) y se exige:<br>$\text{NOM}(c) > \max(k_{\text{rel}} \cdot \tilde{m}^{\text{NOM}}_{-c},\; \text{piso}_{\text{NOM}}) \;\land\; \text{NOA}(c) > \max(k_{\text{rel}} \cdot \tilde{m}^{\text{NOA}}_{-c},\; \text{piso}_{\text{NOA}})$ |
+| $n \ge 5$ | [`EstrategiaTukey`](../../src/main/java/oo2/redictado/sniffers/godclass/EstrategiaTukey.java) + Piso | $\text{NOM}(c) > \max(Q_3^{\text{NOM}} + k \cdot IQR^{\text{NOM}},\; \text{piso}_{\text{NOM}}) \;\land\; \text{NOA}(c) > \max(Q_3^{\text{NOA}} + k \cdot IQR^{\text{NOA}},\; \text{piso}_{\text{NOA}})$ |
+
+#### Fundamento de *Leave-One-Out* con mediana ($2 \le n < 5$)
+
+- **Elimina el enmascaramiento:** al excluir la clase evaluada $c$ por índice (no por valor) al calcular la referencia de sus $n - 1$ pares, la clase grande no contamina su propio umbral.
+- **Robustez de la mediana:** frente al promedio, la mediana tolera incluso dos clases grandes en $n = 4$ (p. ej., `[2, 2, 12, 12]` tiene resto `[2, 2, 12]` con mediana `2`, detectando ambas). Sobre la lista ordenada de $m = n - 1$ valores del resto, es el elemento central si $m$ es impar o `(x[m/2 - 1] + x[m/2]) / 2.0` si $m$ es par (idéntico al percentil 50 / $Q_2$ bajo interpolación R-7).
+- **Sin división por cero y sin falsos positivos en diagramas parejos:** si el resto tiene valor `0`, la multiplicación da `0` y actúa el piso `(7, 5)`; si todas las clases son medianas y parejas (p. ej., `[9, 9, 9, 10]`), el umbral sube a `18` y evita falsos positivos.
+- **Factor relativo por defecto ($k_{\text{rel}} = 2.0$):** expresa una regla clara (*"más del doble que la clase típica de sus pares"*), evitando la hipersensibilidad de `1.5` y la rigidez excesiva de `3.0`; en particular, para $n = 2$ equivale exactamente a concentrar más de $2/3$ ($66.7\%$) del total.
+- **Complementariedad con Tukey:** *Leave-One-Out* solo captura tendencia central y no dispersión; en diagramas heterogéneos con $n \ge 5$, las clases pequeñas bajan la mediana y LOO produciría falsos positivos (p. ej., en `TC-13`), mientras que Tukey adapta el umbral a la dispersión real mediante $Q_3$ e $IQR$.
+- **Límite conocido asumido:** en el caso particular de $n = 3$ con dos clases grandes y una chica (p. ej., `[2, 12, 12]`), LOO no reporta ninguna (la mediana del resto `[2, 12]` es `7` y $2 \cdot 7 = 14 > 12$), lo cual se acepta porque no existe mayoría de clases pequeñas que permita caracterizarlas como anomalía relativa.
 
 ### 5.5 Parámetros configurables
 
-Todos los umbrales pueden ajustarse al instanciar [`GodClassSniffer`](../../src/main/java/oo2/redictado/sniffers/godclass/GodClassSniffer.java) (vía `SnifferParams` o constructor) y se validan como no negativos en [`ConfiguracionGodClass`](../../src/main/java/oo2/redictado/sniffers/godclass/ConfiguracionGodClass.java):
+Todos los umbrales de sensibilidad pueden ajustarse al instanciar [`GodClassSniffer`](../../src/main/java/oo2/redictado/sniffers/godclass/GodClassSniffer.java) (vía `SnifferParams` o constructor) y se validan como no negativos (y finitos en el caso de los factores) en [`ConfiguracionGodClass`](../../src/main/java/oo2/redictado/sniffers/godclass/ConfiguracionGodClass.java):
 
-| Parámetro         | Por defecto | Para qué sirve ajustarlo                                                                                                                         |
-| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `iqrFactor` ($k$) | `1.5`       | Controla la sensibilidad de la cerca de Tukey: subirlo (ej. 3.0) reporta solo casos extremos; bajarlo (ej. 1.0) vuelve más estricta la detección |
-| `minMethods`      | `7`         | Piso mínimo de **NOM** (se reporta con valores mayores); permite tolerar o endurecer el límite de comportamiento según el dominio                |
-| `minAttributes`   | `5`         | Piso mínimo de **NOA** (se reporta con valores mayores); útil en modelos con entidades que declaran más o menos estado propio                    |
-| `minClasses`      | `5`         | Cantidad mínima de clases analizables para activar el análisis estadístico del diagrama                                                          |
+| Parámetro                           | Por defecto | Para qué sirve ajustarlo                                                                                                                                      |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `iqrFactor` ($k$)                   | `1.5`       | Controla la sensibilidad de la cerca de Tukey ($n \ge 5$): subirlo (ej. 3.0) reporta solo casos extremos; bajarlo (ej. 1.0) vuelve más estricta la detección |
+| `relativeFactor` ($k_{\text{rel}}$) | `2.0`       | Controla el múltiplo sobre la mediana del resto en *Leave-One-Out* ($2 \le n < 5$): subirlo (ej. 2.5) hace más conservadora la detección en diagramas pequeños |
+| `minMethods`                        | `7`         | Piso mínimo de **NOM** (se reporta con valores mayores); permite tolerar o endurecer el límite de comportamiento según el dominio                             |
+| `minAttributes`                     | `5`         | Piso mínimo de **NOA** (se reporta con valores mayores); útil en modelos con entidades que declaran más o menos estado propio                                 |
+
+El punto de corte $n = 5$ entre *Leave-One-Out* ($2 \le n < 5$) y Tukey ($n \ge 5$) es fijo por validez estadística (con $n < 5$ no hay suficientes elementos para calcular cuartiles sin enmascaramiento) y queda encapsulado en cada estrategia.
 
 ---
 
 ## 6. Regla de decisión
 
-Una clase analizable $c$ se reporta como sospechosa si y solo si supera **estrictamente** ambos umbrales:
+Una clase analizable $c$ se reporta como sospechosa si y solo si supera **estrictamente** ambos umbrales correspondientes a la estrategia aplicable ($U_M$ global bajo Tukey para $n \ge 5$, o $U_M(c)$ por clase bajo *Leave-One-Out* para $2 \le n < 5$):
 
-$$\text{NOM}(c) > U_{\text{NOM}} \quad \land \quad \text{NOA}(c) > U_{\text{NOA}}$$
+$$\text{NOM}(c) > U_{\text{NOM}}(c) \quad \land \quad \text{NOA}(c) > U_{\text{NOA}}(c)$$
 
 ---
 
 ## 7. Casos de prueba
 
 Cada caso es un diagrama PlantUML del dominio de un **Sistema de Gestión Escolar**, guardado en [`src/test/resources/godclass/`](../../src/test/resources/godclass/). Convenciones:
+- **Nomenclatura:** `TC` significa *Test Case* (caso de prueba; por ejemplo, `TC-01`).
 - **Clases base:** 4 clases con 2 métodos y 2 atributos (`Alumno`, `Profesor`, `Curso`, `Aula`).
-- Las imágenes van en `imagenes/` (junto a este documento), con el mismo nombre que el `.puml`.
+- Las imágenes van en `imagenes/` (junto a este documento), con el mismo nombre que el `.puml`
 
 ### Resumen
 
@@ -223,15 +246,15 @@ Cada caso es un diagrama PlantUML del dominio de un **Sistema de Gestión Escola
 | TC-01 | Diagrama vacío | Sin clases no hay aromas ni errores | Sin aromas |
 | TC-02 | Sintaxis corrupta | Un error de sintaxis se informa y no genera aromas parciales | `IllegalArgumentException("Syntax error")` |
 | TC-03 | Clase vacía | Una clase sin miembros no rompe el cálculo | Sin aromas |
-| TC-04 | N<5 con clase grande | Con `n < 5` no se emite ningún aroma, aunque haya una clase enorme | Sin aromas |
-| TC-05 | N<5 por tipos excluidos | `interface`, `enum` y `<<interface>>` no cuentan para `n` | Sin aromas |
+| TC-04 | N<5 con clase grande | Con `n = 4` (`2 <= n < 5`) aplica *Leave-One-Out* y reporta la clase anómala | 1 aroma: `Escuela` |
+| TC-05 | N<5 por tipos excluidos | `interface`, `enum` y `<<interface>>` no cuentan para `n`, no sesgan la mediana ni se reportan | 1 aroma: `Escuela` |
 | TC-06 | IQR = 0 y piso | Con clases de 2 métodos y una de 3, el piso evita el falso positivo | Sin aromas |
 | TC-07 | Data Class | Constructor, getters, `is` y setters no cuentan en NOM | Sin aromas |
 | TC-08 | Solo NOM supera | Se exigen ambas métricas, no solo NOM | Sin aromas |
 | TC-09 | Solo NOA supera | Se exigen ambas métricas, no solo NOA | Sin aromas |
 | TC-10 | Piso estricto | NOM = 7 y NOA = 5 (justo en el piso) no se reportan: la regla usa `>` | Sin aromas |
 | TC-11 | Cerca de Tukey exacta | Una clase igual a la cerca, aunque supere los pisos, no se reporta | Sin aromas |
-| TC-12 | Única God Class con N=5 | Con `n = 5` ya se analiza y se reporta la clase grande | 1 aroma: `Escuela` |
+| TC-12 | Única God Class con N=5 | Con `n = 5` ya se analiza con Tukey y se reporta la clase grande | 1 aroma: `Escuela` |
 | TC-13 | Varias grandes, una superior | Solo se reporta la que supera la cerca; las otras, aunque pasen los pisos, se ignoran | 1 aroma: `Escuela` |
 | TC-14 | Dos God Classes | Si hay dos clases anómalas se reportan ambas | 2 aromas: `Escuela`, `Secretaria` |
 | TC-15 | Relaciones no cuentan como NOA | Las asociaciones/composiciones etiquetadas no inflan NOA | Sin aromas |
@@ -262,22 +285,6 @@ Cada caso es un diagrama PlantUML del dominio de un **Sistema de Gestión Escola
 ![TC-03](imagenes/tc03_clase_vacia.png)
 
 ### 7.2 Casos sin aroma
-
-#### TC-04: N<5 con clase grande
-**Qué testea:** que el tamaño mínimo (`n < 5`) se valide antes de evaluar las clases.
-**Valores clave:** `n = 4`; `Escuela` con `NOM = 12`, `NOA = 10`.
-**Resultado esperado:** sin aromas.
-**Archivo:** [`tc04_n_menor_5_clase_grande.puml`](../../src/test/resources/godclass/tc04_n_menor_5_clase_grande.puml)
-
-![TC-04](imagenes/tc04_n_menor_5_clase_grande.png)
-
-#### TC-05: N<5 por tipos excluidos
-**Qué testea:** que `n` cuente solo clases analizables: `interface`, `enum` y `<<interface>>` quedan afuera.
-**Valores clave:** 7 elementos declarados, `n = 4`; `Escuela` con `NOM = 12`, `NOA = 10`.
-**Resultado esperado:** sin aromas.
-**Archivo:** [`tc05_n_menor_5_tipos_excluidos.puml`](../../src/test/resources/godclass/tc05_n_menor_5_tipos_excluidos.puml)
-
-![TC-05](imagenes/tc05_n_menor_5_tipos_excluidos.png)
 
 #### TC-06: IQR = 0 y piso
 **Qué testea:** que el piso absoluto evite marcar una clase apenas mayor que el resto cuando la dispersión es nula.
@@ -337,8 +344,24 @@ Cada caso es un diagrama PlantUML del dominio de un **Sistema de Gestión Escola
 
 ### 7.3 Casos con aroma
 
+#### TC-04: N<5 con clase grande
+**Qué testea:** que con $2 \le n < 5$ se aplique el régimen *Leave-One-Out* y se detecte la clase que concentra responsabilidades respecto de sus pares.
+**Valores clave:** `n = 4`; `Escuela` con `NOM = 12`, `NOA = 10`; resto `(2, 2)`; mediana del resto `(2, 2)`; `U(Escuela) = (7, 5)`.
+**Resultado esperado:** 1 aroma: `Escuela`.
+**Archivo:** [`tc04_n_menor_5_clase_grande.puml`](../../src/test/resources/godclass/tc04_n_menor_5_clase_grande.puml)
+
+![TC-04](imagenes/tc04_n_menor_5_clase_grande.png)
+
+#### TC-05: N<5 por tipos excluidos
+**Qué testea:** que `interface`, `enum` y `<<interface>>` queden fuera de la población analizable: no se reportan ni sesgan el cálculo de la mediana del resto en *Leave-One-Out*.
+**Valores clave:** 7 elementos declarados, `n = 4` analizables; `Escuela` con `NOM = 12`, `NOA = 10`; resto `(2, 2)`; `U(Escuela) = (7, 5)`.
+**Resultado esperado:** 1 aroma: `Escuela`.
+**Archivo:** [`tc05_n_menor_5_tipos_excluidos.puml`](../../src/test/resources/godclass/tc05_n_menor_5_tipos_excluidos.puml)
+
+![TC-05](imagenes/tc05_n_menor_5_tipos_excluidos.png)
+
 #### TC-12: Única God Class con N=5
-**Qué testea:** que `n = 5` ya se analice y que una clase muy grande se reporte.
+**Qué testea:** que `n = 5` ya se analice con Tukey y que una clase muy grande se reporte.
 **Valores clave:** `n = 5`; `Escuela` con `NOM = 12`, `NOA = 10`; `U = (7, 5)`.
 **Resultado esperado:** 1 aroma: `Escuela`.
 **Archivo:** [`tc12_n_5_unica_god_class.puml`](../../src/test/resources/godclass/tc12_n_5_unica_god_class.puml)

@@ -92,12 +92,12 @@ public class GodClassSnifferTest {
         // En tc10 Escuela tiene NOM = 7, NOA = 5 y con piso default (7, 5) no se reporta.
         // Con minMethods = 6 y minAttributes = 4 debe reportarse.
         SnifferParams params = new SnifferParams(Map.of(
-                "minClasses", "5",
                 "minMethods", "6",
                 "minAttributes", "4",
                 "iqrFactor", "1.5"
         ));
         SmellFinder<DiagramContext> customFinder = new SmellFinder<>(new PlantUml(), new GodClassSniffer(params));
+        assertTrue(params.unused().isEmpty());
         String code = readDiagram("tc10_piso_estricto.puml");
 
         AromaReport report = customFinder.sniff(code);
@@ -105,6 +105,15 @@ public class GodClassSnifferTest {
         assertTrue(report.stinks());
         assertEquals(1, report.getAromas().size());
         assertEquals("God Class: Escuela", report.getAromas().getFirst().message());
+    }
+
+    @Test
+    public void constructor_ParametroMinClassesEnSnifferParams_NoEsConsumido() {
+        SnifferParams params = new SnifferParams(Map.of("minClasses", "5"));
+
+        new GodClassSniffer(params);
+
+        assertTrue(params.unused().contains("minClasses"));
     }
 
     @Test
@@ -161,25 +170,34 @@ public class GodClassSnifferTest {
     }
 
     @Test
-    public void sniff_MenosDeCincoClasesConClaseGrande_RetornaSinAromas() throws IOException {
-        // TC-04: n = 4 < 5; Escuela con NOM = 12, NOA = 10
+    public void sniff_CuatroClasesConClaseGrande_ReportaAromaGodClassConLeaveOneOut() throws IOException {
+        // TC-04: n = 4 (2 <= n < 5); Escuela con NOM = 12, NOA = 10; resto (2, 2) -> U = (7, 5)
         String code = readDiagram("tc04_n_menor_5_clase_grande.puml");
 
         AromaReport report = finder.sniff(code);
 
-        assertFalse(report.stinks());
-        assertTrue(report.getAromas().isEmpty());
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().getFirst();
+        assertEquals("GodClassSniffer", aroma.name());
+        assertEquals(2, aroma.line());
+        assertEquals("God Class: Escuela", aroma.message());
     }
 
     @Test
-    public void sniff_MenosDeCincoClasesAnalizablesPorTiposExcluidos_RetornaSinAromas() throws IOException {
-        // TC-05: 7 elementos pero 3 excluidos (interface, enum, <<interface>>), n = 4 < 5
+    public void sniff_CuatroClasesAnalizablesConTiposExcluidos_ReportaSoloLaClaseAnalizableSinReportarExcluidos() throws IOException {
+        // TC-05: 7 elementos pero 3 excluidos (interface, enum, <<interface>>), n = 4 analizables
+        // Con Leave-One-Out se reporta solo Escuela (linea 13) y no los tipos excluidos
         String code = readDiagram("tc05_n_menor_5_tipos_excluidos.puml");
 
         AromaReport report = finder.sniff(code);
 
-        assertFalse(report.stinks());
-        assertTrue(report.getAromas().isEmpty());
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().getFirst();
+        assertEquals("GodClassSniffer", aroma.name());
+        assertEquals(13, aroma.line());
+        assertEquals("God Class: Escuela", aroma.message());
     }
 
     @Test
@@ -257,5 +275,225 @@ public class GodClassSnifferTest {
 
         assertFalse(report.stinks());
         assertTrue(report.getAromas().isEmpty());
+    }
+
+    @Test
+    public void sniff_UnicaClaseGrandeConTiposExcluidos_NoReportaConN1() {
+        // n = 1 analizable (Escuela grande) + 3 tipos excluidos -> no se reporta aroma
+        String code = """
+                @startuml
+                interface Evaluable {
+                    +evaluar() : void
+                }
+                enum Turno {
+                    MANANA
+                    TARDE
+                    NOCHE
+                }
+                class Calificable <<interface>> {
+                    +calificar() : void
+                }
+                class Escuela {
+                    -a1 : String
+                    -a2 : String
+                    -a3 : String
+                    -a4 : String
+                    -a5 : String
+                    -a6 : String
+                    -a7 : String
+                    -a8 : String
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                    +m7() : void
+                    +m8() : void
+                    +m9() : void
+                    +m10() : void
+                }
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+        assertTrue(report.getAromas().isEmpty());
+    }
+
+    @Test
+    public void sniff_TiposExcluidosEnDiagramaPequeno_NoSesganLaMedianaNiSeReportan() {
+        // 3 clases analizables: Escuela(10, 8), Alumno(6, 5), Profesor(6, 5) -> U = (12, 10) -> sin aromas.
+        // Si los 3 tipos excluidos chicos contaran, bajarian la mediana y dispararian un falso positivo.
+        String code = """
+                @startuml
+                interface Evaluable {
+                    +evaluar() : void
+                }
+                enum Turno {
+                    MANANA
+                }
+                class Calificable <<interface>> {
+                    +calificar() : void
+                }
+                class Escuela {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    -a5 : int
+                    -a6 : int
+                    -a7 : int
+                    -a8 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                    +m7() : void
+                    +m8() : void
+                    +m9() : void
+                    +m10() : void
+                }
+                class Alumno {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    -a5 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                }
+                class Profesor {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    -a5 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                }
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertFalse(report.stinks());
+        assertTrue(report.getAromas().isEmpty());
+    }
+
+    @Test
+    public void sniff_DosClasesConUnaGodClass_ReportaAromaConLeaveOneOut() {
+        String code = """
+                @startuml
+                class Escuela {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    -a5 : int
+                    -a6 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                    +m7() : void
+                    +m8() : void
+                }
+                class Alumno {
+                    -nombre : String
+                    +inscribirse() : void
+                }
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        Aroma aroma = report.getAromas().getFirst();
+        assertEquals("GodClassSniffer", aroma.name());
+        assertEquals(2, aroma.line());
+        assertEquals("God Class: Escuela", aroma.message());
+    }
+
+    @Test
+    public void sniff_FactorRelativoConfiguradoConSnifferParams_ControlaUmbralLeaveOneOut() {
+        // n = 3: Escuela(11, 9), Alumno(5, 4), Profesor(5, 4) -> mediana resto = (5, 4)
+        // Con relativeFactor = 2.0 (default): U = (10, 8) -> reporta Escuela
+        // Con relativeFactor = 2.5: U = (12.5, 10) -> no reporta
+        String code = """
+                @startuml
+                class Escuela {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    -a5 : int
+                    -a6 : int
+                    -a7 : int
+                    -a8 : int
+                    -a9 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                    +m6() : void
+                    +m7() : void
+                    +m8() : void
+                    +m9() : void
+                    +m10() : void
+                    +m11() : void
+                }
+                class Alumno {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                }
+                class Profesor {
+                    -a1 : int
+                    -a2 : int
+                    -a3 : int
+                    -a4 : int
+                    +m1() : void
+                    +m2() : void
+                    +m3() : void
+                    +m4() : void
+                    +m5() : void
+                }
+                @enduml
+                """;
+
+        AromaReport defaultReport = finder.sniff(code);
+        assertTrue(defaultReport.stinks());
+        assertEquals(1, defaultReport.getAromas().size());
+        assertEquals("God Class: Escuela", defaultReport.getAromas().getFirst().message());
+
+        SnifferParams params = new SnifferParams(Map.of("relativeFactor", "2.5"));
+        SmellFinder<DiagramContext> conservativeFinder = new SmellFinder<>(new PlantUml(), new GodClassSniffer(params));
+        assertTrue(params.unused().isEmpty());
+
+        AromaReport conservativeReport = conservativeFinder.sniff(code);
+        assertFalse(conservativeReport.stinks());
+        assertTrue(conservativeReport.getAromas().isEmpty());
     }
 }
