@@ -15,8 +15,10 @@ Detecta **clases que concentran una cantidad anormal de comportamiento y estado 
    - 4.3 [NOA: Número de Atributos Propios](#43-noa-número-de-atributos-propios)
 5. [Umbrales dinámicos](#5-umbrales-dinámicos)
    - 5.1 [Fundamento del uso del Rango Intercuartílico (IQR)](#51-fundamento-del-uso-del-rango-intercuartílico-iqr)
+   - 5.2 [Cálculo de cuartiles: método Tipo 7](#52-cálculo-de-cuartiles-método-tipo-7)
    - 5.3 [El umbral híbrido: cerca de Tukey con piso absoluto](#53-el-umbral-híbrido-cerca-de-tukey-con-piso-absoluto)
    - 5.4 [Tamaño mínimo por defecto del diagrama](#54-tamaño-mínimo-por-defecto-del-diagrama)
+   - 5.5 [Parámetros configurables](#55-parámetros-configurables)
 6. [Regla de decisión](#6-regla-de-decisión)
 7. [Casos de prueba](#7-casos-de-prueba)
 8. [Referencias](#8-referencias)
@@ -113,6 +115,7 @@ $\mathbf{NOM}(c)$ es la cantidad de métodos declarados en la clase $c$ (dentro 
 | Setters | Comienza con `set` + letra mayúscula y tiene `1` parámetro | `setSaldo(s : Real)` |
 
 **Justificación:** los constructores y accesores (*getters/setters*) no encapsulan lógica de negocio. Si se contaran, una **Data Class / DTO** (por ejemplo, 12 atributos con 24 getters y setters y sin lógica) dispararía falsos positivos, cuando en realidad representa el olor opuesto a una God Class (clase anémica sin inteligencia).
+Al no disponer del cuerpo de los métodos, la regla adopta la convención **JavaBeans** (`get`/`is`/`set` + mayúscula + aridad); por lo tanto, no reconoce accesores en otro idioma o estilo (p. ej., `obtenerSaldo()`) ni detecta si un `getX()` oculta lógica compleja.
 
 ### 4.3 NOA: Número de Atributos Propios
 
@@ -138,13 +141,22 @@ Este enfoque permite:
 - **Identificar desvíos estructurales:** mediante la regla de la cerca superior de Tukey ($Q_3 + k \cdot IQR$), se establece una frontera dinámica a partir de la cual el tamaño de una clase deja de ser parte de la variación normal del diseño y pasa a ser una anomalía estructural.
 
 
+### 5.2 Cálculo de cuartiles: método Tipo 7
+
+Para calcular $Q_1$ ($p = 0.25$), $Q_3$ ($p = 0.75$) y $IQR = Q_3 - Q_1$ en [`CalculadorUmbralTukey.java`](../../src/main/java/oo2/redictado/sniffers/godclass/CalculadorUmbralTukey.java) se utiliza la **Definición 7 (Tipo 7 / R-7)** de la taxonomía de **Hyndman y Fan (1996)**, que interpola linealmente sobre la posición $h_0 = p \cdot (n - 1)$ (indexada desde 0).
+
+Se adopta este método por tres motivos:
+- **Estándar de facto:** es la implementación por defecto en R, NumPy/Pandas y Excel (`PERCENTILE.INC`), lo que garantiza reproducibilidad y facilita verificar los umbrales manualmente.
+- **No paramétrico y continuo:** la interpolación lineal varía suavemente en muestras pequeñas sin asumir normalidad en los datos.
+- **Aislamiento de extremos desde $n = 5$:** a partir de $n \ge 5$, el valor máximo de la muestra no participa en el cálculo de $Q_3$ (a diferencia de métodos exclusivos como Tipo 6, que recién lo excluyen desde $n \ge 7$), evitando que una única God Class infle el $IQR$ y se enmascare a sí misma en diagramas chicos.
+
 ### 5.3 El umbral híbrido: cerca de Tukey con piso absoluto
 
 Para cada métrica $M \in \{\text{NOM}, \text{NOA}\}$, el umbral de anomalía es:
 
 $$U_M = \max\left(Q_3^M + k \cdot IQR^M, \, \text{piso}_M\right)$$
 
-con $k = 1.5$ (cerca superior clásica de Tukey, 1977) por defecto.
+con $k = 1.5$ por defecto. Este factor proviene de la **cerca interior (*inner fence*) de Tukey (1977)** para diagramas de caja, analizada formalmente por **Hoaglin, Mosteller y Tukey (1983)**. Bajo una distribución normal ($IQR \approx 1.35\,\sigma$), el margen $1.5 \cdot IQR \approx 2\,\sigma$ equivale a exigir aproximadamente **dos desviaciones estándar por encima de $Q_3$** (ubicando la cerca en $\approx \mu + 2.7\,\sigma$). Así se obtiene un criterio comparable a los cortes clásicos entre $2\sigma$ y $3\sigma$ —un equilibrio entre sensibilidad y baja tasa de falsos positivos— pero de forma no paramétrica y resistente a valores extremos.
 
 #### ¿Qué significa matemáticamente el piso?
 
@@ -175,7 +187,18 @@ Cuando el diagrama es grande y sus clases tienen tamaño elevado, la cerca de Tu
 
 ### 5.4 Tamaño mínimo por defecto del diagrama
 
-Si $n < 5$ (parámetro `minClasses`), el sniffer **no emite ningún aroma**. Con menos de 5 clases, calcular cuartiles carece de sustento estadístico y no existe suficiente distribución de responsabilidades como para detectar concentraciones atípicas.
+Si $n < 5$ (parámetro `minClasses`), el sniffer **no emite ningún aroma**. Con menos de 5 clases, calcular cuartiles carece de sustento estadístico y además no se cumple el mínimo necesario para que el método Tipo 7 excluya los valores extremos del cálculo de $Q_1$ y $Q_3$.
+
+### 5.5 Parámetros configurables
+
+Todos los umbrales pueden ajustarse al instanciar [`GodClassSniffer`](../../src/main/java/oo2/redictado/sniffers/godclass/GodClassSniffer.java) (vía `SnifferParams` o constructor) y se validan como no negativos en [`ConfiguracionGodClass`](../../src/main/java/oo2/redictado/sniffers/godclass/ConfiguracionGodClass.java):
+
+| Parámetro         | Por defecto | Para qué sirve ajustarlo                                                                                                                         |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `iqrFactor` ($k$) | `1.5`       | Controla la sensibilidad de la cerca de Tukey: subirlo (ej. 3.0) reporta solo casos extremos; bajarlo (ej. 1.0) vuelve más estricta la detección |
+| `minMethods`      | `7`         | Piso mínimo de **NOM** (se reporta con valores mayores); permite tolerar o endurecer el límite de comportamiento según el dominio                |
+| `minAttributes`   | `5`         | Piso mínimo de **NOA** (se reporta con valores mayores); útil en modelos con entidades que declaran más o menos estado propio                    |
+| `minClasses`      | `5`         | Cantidad mínima de clases analizables para activar el análisis estadístico del diagrama                                                          |
 
 ---
 
@@ -340,8 +363,11 @@ Cada caso es un diagrama PlantUML del dominio de un **Sistema de Gestión Escola
 
 ---
 
-# 8. Referencias
+## 8. Referencias
 
-- Lanza, M. & Marinescu, R. (2006). *Object-Oriented Metrics in Practice*. Springer. (Estrategia de detección de God Class; umbrales estadísticos).
 - Fowler, M. (1999). *Refactoring: Improving the Design of Existing Code*. Addison-Wesley. (*Large Class*).
-- Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley. (Cercas de Tukey).
+- Hoaglin, D. C., Mosteller, F., & Tukey, J. W. (Eds.). (1983). *Understanding Robust and Exploratory Data Analysis*. John Wiley & Sons. (Relación de $1.5 \cdot IQR$ con la distribución normal y $\sigma$).
+- Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365. (Definición Tipo 7 de cuantiles muestrales).
+- Lanza, M., & Marinescu, R. (2006). *Object-Oriented Metrics in Practice*. Springer. (Estrategia de detección de God Class; umbrales estadísticos y semánticos).
+- Miller, G. A. (1956). The magical number seven, plus or minus two: Some limits on our capacity for processing information. *Psychological Review*, 63(2), 81–97. (Respaldo cognitivo de `minMethods = 7`).
+- Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley. (Cercas de Tukey con $k = 1.5$).
