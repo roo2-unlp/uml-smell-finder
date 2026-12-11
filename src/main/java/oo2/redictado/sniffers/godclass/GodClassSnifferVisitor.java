@@ -18,11 +18,13 @@ import oo2.redictado.plantuml.antlr4.PlantUmlParser.StereotypeContext;
 
 class GodClassSnifferVisitor extends PlantUmlVisitor {
     private final ConfiguracionGodClass configuracion;
+    private final ClasificadorMetodos clasificadorMetodos;
     private final Map<String, ClaseMetricas> metricasPorClase;
 
     GodClassSnifferVisitor(ConfiguracionGodClass configuracion) {
         super();
         this.configuracion = Objects.requireNonNull(configuracion, "La configuracion no puede ser nula");
+        this.clasificadorMetodos = new ClasificadorMetodos();
         this.metricasPorClase = new LinkedHashMap<>();
     }
 
@@ -137,48 +139,12 @@ class GodClassSnifferVisitor extends PlantUmlVisitor {
             metricas.incrementarAtributos();
         } else if (firma.methodSignature() != null) {
             MethodSignatureContext metodo = firma.methodSignature();
-            if (esMetodoDeComportamiento(metodo, metricas.getNombreClase())) {
+            String nombreMetodo = metodo.IDENTIFIER().getText();
+            int cantidadParametros = metodo.paramList() == null ? 0 : metodo.paramList().param().size();
+            if (clasificadorMetodos.esMetodoDeComportamiento(nombreMetodo, cantidadParametros, metricas.getNombreClase())) {
                 metricas.incrementarMetodos();
             }
         }
-    }
-
-    private boolean esMetodoDeComportamiento(MethodSignatureContext metodo, String nombreClase) {
-        String nombreMetodo = metodo.IDENTIFIER().getText();
-        int cantidadParametros = metodo.paramList() == null ? 0 : metodo.paramList().param().size();
-
-        if (esConstructor(nombreMetodo, nombreClase)) {
-            return false;
-        }
-        if (esGetter(nombreMetodo, cantidadParametros) || esGetterBooleano(nombreMetodo, cantidadParametros)) {
-            return false;
-        }
-        if (esSetter(nombreMetodo, cantidadParametros)) {
-            return false;
-        }
-        return true;
-    }
-
-    private boolean esConstructor(String nombreMetodo, String nombreClase) {
-        return nombreMetodo.equals(nombreClase);
-    }
-
-    private boolean esGetter(String nombreMetodo, int cantidadParametros) {
-        return cantidadParametros == 0 && tienePrefijoSeguidoDeMayuscula(nombreMetodo, "get");
-    }
-
-    private boolean esGetterBooleano(String nombreMetodo, int cantidadParametros) {
-        return cantidadParametros == 0 && tienePrefijoSeguidoDeMayuscula(nombreMetodo, "is");
-    }
-
-    private boolean esSetter(String nombreMetodo, int cantidadParametros) {
-        return cantidadParametros == 1 && tienePrefijoSeguidoDeMayuscula(nombreMetodo, "set");
-    }
-
-    private boolean tienePrefijoSeguidoDeMayuscula(String nombreMetodo, String prefijo) {
-        return nombreMetodo.startsWith(prefijo)
-                && nombreMetodo.length() > prefijo.length()
-                && Character.isUpperCase(nombreMetodo.charAt(prefijo.length()));
     }
 
     private String extraerNombreClase(ClassNameContext ctx) {
