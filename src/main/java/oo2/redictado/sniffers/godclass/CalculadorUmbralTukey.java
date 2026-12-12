@@ -5,29 +5,29 @@ import java.util.Collections;
 import java.util.List;
 
 class CalculadorUmbralTukey {
-    private static final double PERCENTIL_Q1 = 0.25;
-    private static final double PERCENTIL_Q3 = 0.75;
+    private static final double PRIMER_CUARTIL = 0.25;
+    private static final double TERCER_CUARTIL = 0.75;
 
-    private final double factorIqr;
+    private final double factorIntercuartilico;
 
-    CalculadorUmbralTukey(double factorIqr) {
-        this.factorIqr = factorIqr;
+    CalculadorUmbralTukey(double factorIntercuartilico) {
+        this.factorIntercuartilico = factorIntercuartilico;
     }
 
-    double calcularUmbral(List<Integer> valores, int piso) {
+    double calcularUmbral(List<Integer> valores, int umbralMinimo) {
         if (valores.isEmpty()) {
-            return piso;
+            return umbralMinimo;
         }
 
         List<Integer> valoresOrdenados = new ArrayList<>(valores);
         Collections.sort(valoresOrdenados);
 
-        double q1 = calcularPercentil(valoresOrdenados, PERCENTIL_Q1);
-        double q3 = calcularPercentil(valoresOrdenados, PERCENTIL_Q3);
-        double iqr = q3 - q1;
-        double cercaSuperior = q3 + (factorIqr * iqr);
+        double primerCuartil = calcularPercentil(valoresOrdenados, PRIMER_CUARTIL);
+        double tercerCuartil = calcularPercentil(valoresOrdenados, TERCER_CUARTIL);
+        double rangoIntercuartilico = tercerCuartil - primerCuartil;
+        double cercaSuperiorDeTukey = tercerCuartil + (factorIntercuartilico * rangoIntercuartilico);
 
-        return Math.max(cercaSuperior, piso);
+        return Math.max(cercaSuperiorDeTukey, umbralMinimo);
     }
 
     private double calcularPercentil(List<Integer> valoresOrdenados, double percentil) {

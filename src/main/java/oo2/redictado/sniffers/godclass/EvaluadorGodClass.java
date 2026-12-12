@@ -12,9 +12,9 @@ public class EvaluadorGodClass {
         this.estrategias = List.copyOf(estrategias);
     }
 
-    public List<ClaseMetricas> detectar(Collection<ClaseMetricas> clases) {
-        List<ClaseMetricas> clasesAnalizables = clases.stream()
-                .filter(ClaseMetricas::esAnalizable)
+    public List<MetricasDeClase> detectar(Collection<MetricasDeClase> clases) {
+        List<MetricasDeClase> clasesAnalizables = clases.stream()
+                .filter(MetricasDeClase::esAnalizable)
                 .toList();
 
         return estrategias.stream()

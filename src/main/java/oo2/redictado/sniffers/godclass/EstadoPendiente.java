@@ -2,18 +2,18 @@ package oo2.redictado.sniffers.godclass;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 
-public class EstadoPendiente extends EstadoAnalisisClase {
+public class EstadoPendiente extends EstadoDeElemento {
 
     @Override
-    public EstadoAnalisisClase marcarComoAnalizable(ParserRuleContext contextoDeclaracion) {
-        if (contextoDeclaracion == null) {
+    public EstadoDeElemento marcarComoAnalizable(ParserRuleContext declaracion) {
+        if (declaracion == null) {
             return this;
         }
-        return new EstadoAnalizable(contextoDeclaracion);
+        return new EstadoAnalizable(declaracion);
     }
 
     @Override
-    public EstadoAnalisisClase marcarComoExcluida() {
-        return new EstadoExcluida();
+    public EstadoDeElemento marcarComoExcluido() {
+        return new EstadoExcluido();
     }
 }

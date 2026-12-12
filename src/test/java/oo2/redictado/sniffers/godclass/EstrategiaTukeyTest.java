@@ -18,8 +18,8 @@ public class EstrategiaTukeyTest {
     @BeforeEach
     public void setUp() {
         clasificador = new ClasificadorMetodos();
-        ConfiguracionGodClass config = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
-        estrategia = new EstrategiaTukey(config);
+        ConfiguracionGodClass configuracion = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
+        estrategia = new EstrategiaTukey(configuracion);
     }
 
     @Test
@@ -35,7 +35,7 @@ public class EstrategiaTukeyTest {
 
     @Test
     public void detectar_MenosDeCincoClases_RetornaVacio() {
-        List<ClaseMetricas> cuatroClases = List.of(
+        List<MetricasDeClase> cuatroClases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2),
@@ -48,7 +48,7 @@ public class EstrategiaTukeyTest {
 
     @Test
     public void detectar_CincoClasesConUnaGodClass_ReportaGodClass() {
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2),
@@ -56,24 +56,24 @@ public class EstrategiaTukeyTest {
                 crearClase("Aula", 2, 2)
         );
 
-        List<ClaseMetricas> detectadas = estrategia.detectar(clases);
+        List<MetricasDeClase> detectadas = estrategia.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
 
-    private ClaseMetricas crearClase(String nombre, int nom, int noa) {
-        ClaseMetricas metricas = new ClaseMetricas(nombre);
+    private MetricasDeClase crearClase(String nombre, int cantidadDeMetodos, int cantidadDeAtributos) {
+        MetricasDeClase metricas = new MetricasDeClase(nombre);
         metricas.marcarComoAnalizable(new ParserRuleContext());
-        for (int i = 0; i < nom; i++) {
-            metricas.registrarMetodo("operacion" + i, 0, clasificador);
+        for (int indice = 0; indice < cantidadDeMetodos; indice++) {
+            metricas.registrarMetodo("operacion" + indice, 0, clasificador);
         }
-        for (int i = 0; i < noa; i++) {
-            metricas.incrementarAtributos();
+        for (int indice = 0; indice < cantidadDeAtributos; indice++) {
+            metricas.registrarAtributo();
         }
         return metricas;
     }
 
-    private List<String> nombresDe(List<ClaseMetricas> clases) {
-        return clases.stream().map(ClaseMetricas::getNombreClase).toList();
+    private List<String> nombresDe(List<MetricasDeClase> clases) {
+        return clases.stream().map(MetricasDeClase::getNombreClase).toList();
     }
 }

@@ -18,8 +18,8 @@ public class EstrategiaLeaveOneOutTest {
     @BeforeEach
     public void setUp() {
         clasificador = new ClasificadorMetodos();
-        ConfiguracionGodClass config = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
-        estrategia = new EstrategiaLeaveOneOut(config);
+        ConfiguracionGodClass configuracion = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
+        estrategia = new EstrategiaLeaveOneOut(configuracion);
     }
 
     @Test
@@ -42,12 +42,12 @@ public class EstrategiaLeaveOneOutTest {
     @Test
     public void detectar_DosClasesConUnaGodClass_ReportaGodClass() {
         // n = 2: Escuela(12, 10) vs Alumno(2, 2) -> U = (max(4, 7), max(4, 5)) = (7, 5)
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2)
         );
 
-        List<ClaseMetricas> detectadas = estrategia.detectar(clases);
+        List<MetricasDeClase> detectadas = estrategia.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
@@ -55,7 +55,7 @@ public class EstrategiaLeaveOneOutTest {
     @Test
     public void detectar_DosClasesEnLimiteExactoDeDosTercios_NoReportaPorDesigualdadEstricta() {
         // n = 2: Escuela(10, 8) vs Alumno(5, 4) -> U = (2.0 * 5, 2.0 * 4) = (10, 8)
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 10, 8),
                 crearClase("Alumno", 5, 4)
         );
@@ -66,27 +66,27 @@ public class EstrategiaLeaveOneOutTest {
     @Test
     public void detectar_TresClasesConMedianaParDelResto_ReportaGodClass() {
         // n = 3: Escuela(12, 10), Alumno(2, 2), Profesor(4, 3)
-        // Resto para Escuela: NOM [2, 4] -> mediana 3.0 -> U_NOM = 7; NOA [2, 3] -> mediana 2.5 -> U_NOA = 5
-        List<ClaseMetricas> clases = List.of(
+        // Resto para Escuela: metodos [2, 4] -> mediana 3.0 -> umbral 7; atributos [2, 3] -> mediana 2.5 -> umbral 5
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 4, 3)
         );
 
-        List<ClaseMetricas> detectadas = estrategia.detectar(clases);
+        List<MetricasDeClase> detectadas = estrategia.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
 
     @Test
     public void detectar_TresClasesConMedianaFraccionariaExactaEnUmbral_RespetaDesigualdadEstricta() {
-        // Resto NOM [4, 5] -> mediana 4.5 -> U_NOM = 9.0; Resto NOA [3, 4] -> mediana 3.5 -> U_NOA = 7.0
-        List<ClaseMetricas> enLimite = List.of(
+        // Resto metodos [4, 5] -> mediana 4.5 -> umbral 9.0; Resto atributos [3, 4] -> mediana 3.5 -> umbral 7.0
+        List<MetricasDeClase> enLimite = List.of(
                 crearClase("Escuela", 9, 7),
                 crearClase("Alumno", 4, 3),
                 crearClase("Profesor", 5, 4)
         );
-        List<ClaseMetricas> porEncima = List.of(
+        List<MetricasDeClase> porEncima = List.of(
                 crearClase("Escuela", 10, 8),
                 crearClase("Alumno", 4, 3),
                 crearClase("Profesor", 5, 4)
@@ -99,7 +99,7 @@ public class EstrategiaLeaveOneOutTest {
     @Test
     public void detectar_TresClasesConDosGrandesYUnaChica_NoReportaPorLimiteAsumido() {
         // n = 3: [12, 12, 2] -> resto [2, 12], mediana 7 -> 2 * 7 = 14 > 12
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Secretaria", 12, 10),
                 crearClase("Alumno", 2, 2)
@@ -110,14 +110,14 @@ public class EstrategiaLeaveOneOutTest {
 
     @Test
     public void detectar_CuatroClasesConUnaGodClass_ReportaGodClass() {
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2),
                 crearClase("Curso", 2, 2)
         );
 
-        List<ClaseMetricas> detectadas = estrategia.detectar(clases);
+        List<MetricasDeClase> detectadas = estrategia.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
@@ -126,22 +126,22 @@ public class EstrategiaLeaveOneOutTest {
     public void detectar_CuatroClasesConDosGodClasses_ReportaAmbasEnOrdenDeDeclaracion() {
         // n = 4: [12, 2, 12, 2] -> para cada clase grande, el resto [2, 2, 12] tiene mediana 2
         // Verifica ademas que la exclusion es por indice y no por valor
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Secretaria", 12, 10),
                 crearClase("Profesor", 2, 2)
         );
 
-        List<ClaseMetricas> detectadas = estrategia.detectar(clases);
+        List<MetricasDeClase> detectadas = estrategia.detectar(clases);
 
         assertEquals(List.of("Escuela", "Secretaria"), nombresDe(detectadas));
     }
 
     @Test
     public void detectar_DiagramaParejoGrande_NoGeneraFalsosPositivos() {
-        // n = 4: NOM [9, 9, 9, 10], NOA [7, 7, 7, 8] -> U = (18, 14)
-        List<ClaseMetricas> clases = List.of(
+        // n = 4: metodos [9, 9, 9, 10], atributos [7, 7, 7, 8] -> umbrales (18, 14)
+        List<MetricasDeClase> clases = List.of(
                 crearClase("A", 9, 7),
                 crearClase("B", 9, 7),
                 crearClase("C", 9, 7),
@@ -153,43 +153,43 @@ public class EstrategiaLeaveOneOutTest {
 
     @Test
     public void detectar_ClasesVaciasEnElResto_NoDividePorCeroYAplicaPiso() {
-        // Resto = [0, 0] -> 2.0 * 0 = 0 -> actua el piso (7, 5)
-        List<ClaseMetricas> superaPiso = List.of(
+        // Resto = [0, 0] -> 2.0 * 0 = 0 -> actua el umbral minimo (7, 5)
+        List<MetricasDeClase> superaUmbralMinimo = List.of(
                 crearClase("Escuela", 8, 6),
                 crearClase("Vacia1", 0, 0),
                 crearClase("Vacia2", 0, 0)
         );
-        List<ClaseMetricas> debajoDelPiso = List.of(
+        List<MetricasDeClase> debajoDelUmbralMinimo = List.of(
                 crearClase("Chica", 5, 4),
                 crearClase("Vacia1", 0, 0),
                 crearClase("Vacia2", 0, 0)
         );
 
-        assertEquals(List.of("Escuela"), nombresDe(estrategia.detectar(superaPiso)));
-        assertTrue(estrategia.detectar(debajoDelPiso).isEmpty());
+        assertEquals(List.of("Escuela"), nombresDe(estrategia.detectar(superaUmbralMinimo)));
+        assertTrue(estrategia.detectar(debajoDelUmbralMinimo).isEmpty());
     }
 
     @Test
     public void detectar_ClaseQueSuperaSoloUnaMetrica_NoSeReporta() {
-        List<ClaseMetricas> soloNom = List.of(
+        List<MetricasDeClase> soloSuperaMetodos = List.of(
                 crearClase("Escuela", 12, 5),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2)
         );
-        List<ClaseMetricas> soloNoa = List.of(
+        List<MetricasDeClase> soloSuperaAtributos = List.of(
                 crearClase("Escuela", 7, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2)
         );
 
-        assertTrue(estrategia.detectar(soloNom).isEmpty());
-        assertTrue(estrategia.detectar(soloNoa).isEmpty());
+        assertTrue(estrategia.detectar(soloSuperaMetodos).isEmpty());
+        assertTrue(estrategia.detectar(soloSuperaAtributos).isEmpty());
     }
 
     @Test
     public void detectar_FactorRelativoPersonalizado_AjustaUmbralRelativo() {
         // Resto mediana (5, 4): con k = 2.0 -> U = (10, 8) reporta (11, 9); con k = 2.5 -> U = (12.5, 10) no reporta
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 11, 9),
                 crearClase("Alumno", 5, 4),
                 crearClase("Profesor", 5, 4),
@@ -203,19 +203,19 @@ public class EstrategiaLeaveOneOutTest {
         assertTrue(estrategiaConservadora.detectar(clases).isEmpty());
     }
 
-    private ClaseMetricas crearClase(String nombre, int nom, int noa) {
-        ClaseMetricas metricas = new ClaseMetricas(nombre);
+    private MetricasDeClase crearClase(String nombre, int cantidadDeMetodos, int cantidadDeAtributos) {
+        MetricasDeClase metricas = new MetricasDeClase(nombre);
         metricas.marcarComoAnalizable(new ParserRuleContext());
-        for (int i = 0; i < nom; i++) {
-            metricas.registrarMetodo("operacion" + i, 0, clasificador);
+        for (int indice = 0; indice < cantidadDeMetodos; indice++) {
+            metricas.registrarMetodo("operacion" + indice, 0, clasificador);
         }
-        for (int i = 0; i < noa; i++) {
-            metricas.incrementarAtributos();
+        for (int indice = 0; indice < cantidadDeAtributos; indice++) {
+            metricas.registrarAtributo();
         }
         return metricas;
     }
 
-    private List<String> nombresDe(List<ClaseMetricas> clases) {
-        return clases.stream().map(ClaseMetricas::getNombreClase).toList();
+    private List<String> nombresDe(List<MetricasDeClase> clases) {
+        return clases.stream().map(MetricasDeClase::getNombreClase).toList();
     }
 }

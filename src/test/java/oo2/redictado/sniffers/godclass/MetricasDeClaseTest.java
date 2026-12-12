@@ -10,14 +10,14 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class ClaseMetricasTest {
+public class MetricasDeClaseTest {
 
-    private ClaseMetricas metricas;
+    private MetricasDeClase metricas;
     private ClasificadorMetodos clasificador;
 
     @BeforeEach
     public void setUp() {
-        metricas = new ClaseMetricas("Escuela");
+        metricas = new MetricasDeClase("Escuela");
         clasificador = new ClasificadorMetodos();
     }
 
@@ -58,26 +58,26 @@ public class ClaseMetricasTest {
     }
 
     @Test
-    public void marcarComoExcluida_DesdePendiente_TransicionaAExcluida() {
-        metricas.marcarComoExcluida();
+    public void marcarComoExcluido_DesdePendiente_TransicionaAExcluido() {
+        metricas.marcarComoExcluido();
 
         assertFalse(metricas.esAnalizable());
         assertNull(metricas.getPrimeraDeclaracion());
     }
 
     @Test
-    public void marcarComoExcluida_DesdeAnalizable_TransicionaAExcluida() {
+    public void marcarComoExcluido_DesdeAnalizable_TransicionaAExcluido() {
         metricas.marcarComoAnalizable(new ParserRuleContext());
 
-        metricas.marcarComoExcluida();
+        metricas.marcarComoExcluido();
 
         assertFalse(metricas.esAnalizable());
         assertNull(metricas.getPrimeraDeclaracion());
     }
 
     @Test
-    public void marcarComoAnalizable_DesdeExcluida_EsEstadoAbsorbenteYNoAlteraEstado() {
-        metricas.marcarComoExcluida();
+    public void marcarComoAnalizable_DesdeExcluido_EsEstadoAbsorbenteYNoAlteraEstado() {
+        metricas.marcarComoExcluido();
 
         metricas.marcarComoAnalizable(new ParserRuleContext());
 
@@ -86,9 +86,9 @@ public class ClaseMetricasTest {
     }
 
     @Test
-    public void marcarComoExcluida_DesdeExcluida_EsIdempotente() {
-        metricas.marcarComoExcluida();
-        metricas.marcarComoExcluida();
+    public void marcarComoExcluido_DesdeExcluido_EsIdempotente() {
+        metricas.marcarComoExcluido();
+        metricas.marcarComoExcluido();
 
         assertFalse(metricas.esAnalizable());
         assertNull(metricas.getPrimeraDeclaracion());
@@ -107,7 +107,7 @@ public class ClaseMetricasTest {
     }
 
     @Test
-    public void superaAmbosUmbrales_SuperaEstrictamenteNomYNoa_RetornaTrue() {
+    public void superaAmbosUmbrales_SuperaEstrictamenteMetodosYAtributos_RetornaTrue() {
         registrarMetodosDeComportamiento(8);
         registrarAtributos(6);
 
@@ -126,7 +126,7 @@ public class ClaseMetricasTest {
     }
 
     @Test
-    public void superaAmbosUmbrales_SuperaSoloUnUmbral_RetornaFalse() {
+    public void superaAmbosUmbrales_SuperaSoloMetodos_RetornaFalse() {
         registrarMetodosDeComportamiento(10);
         registrarAtributos(3);
 
@@ -134,7 +134,7 @@ public class ClaseMetricasTest {
     }
 
     @Test
-    public void superaAmbosUmbrales_SuperaSoloNoa_RetornaFalse() {
+    public void superaAmbosUmbrales_SuperaSoloAtributos_RetornaFalse() {
         registrarMetodosDeComportamiento(3);
         registrarAtributos(10);
 
@@ -142,14 +142,14 @@ public class ClaseMetricasTest {
     }
 
     private void registrarMetodosDeComportamiento(int cantidad) {
-        for (int i = 0; i < cantidad; i++) {
-            metricas.registrarMetodo("operacion" + i, 0, clasificador);
+        for (int indice = 0; indice < cantidad; indice++) {
+            metricas.registrarMetodo("operacion" + indice, 0, clasificador);
         }
     }
 
     private void registrarAtributos(int cantidad) {
-        for (int i = 0; i < cantidad; i++) {
-            metricas.incrementarAtributos();
+        for (int indice = 0; indice < cantidad; indice++) {
+            metricas.registrarAtributo();
         }
     }
 }

@@ -1,0 +1,24 @@
+@startuml
+class Escuela {
+    -nombre : String
+    -direccion : String
+    -cuit : String
+    -director : String
+    -matricula : Integer
+    -presupuesto : Real
+    +inscribirAlumno(a : Alumno) : void
+    +asignarAula(a : Aula) : void
+    +contratarProfesor(p : Profesor) : void
+    +generarBoletin(a : Alumno) : void
+    +programarExamen(e : Examen) : void
+    +calcularPromedio(a : Alumno) : Real
+    +liquidarSueldos() : void
+    +publicarCalendario() : void
+}
+class Alumno {
+    -nombre : String
+    +inscribirse(c : Curso) : void
+}
+
+Escuela o-- "*" Alumno
+@enduml

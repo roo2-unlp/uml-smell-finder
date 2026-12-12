@@ -1,0 +1,49 @@
+@startuml
+class Escuela {
+    -nombre : String
+    -direccion : String
+    -cuit : String
+    -director : String
+    -matricula : Integer
+    -ciclo : Integer
+    -presupuesto : Real
+    -turno : String
+    -telefono : String
+    +inscribirAlumno(a : Alumno) : void
+    +asignarAula(a : Aula) : void
+    +contratarProfesor(p : Profesor) : void
+    +generarBoletin(a : Alumno) : void
+    +programarExamen(e : Examen) : void
+    +calcularPromedio(a : Alumno) : Real
+    +liquidarSueldos() : void
+    +publicarCalendario() : void
+    +registrarAsistencia(a : Alumno) : void
+    +emitirCertificado(a : Alumno) : void
+    +cobrarCuota(a : Alumno) : void
+}
+class Alumno {
+    -nombre : String
+    -legajo : Integer
+    -dni : String
+    -email : String
+    +inscribirse(c : Curso) : void
+    +rendirExamen(e : Examen) : void
+    +consultarBoletin() : void
+    +justificarFalta(f : Fecha) : void
+    +solicitarCertificado() : void
+}
+class Profesor {
+    -nombre : String
+    -titulo : String
+    -dni : String
+    -legajo : Integer
+    +dictarClase(c : Curso) : void
+    +corregirExamen(e : Examen) : void
+    +cargarNota(a : Alumno) : void
+    +planificarUnidad() : void
+    +tomarAsistencia() : void
+}
+
+Escuela o-- "*" Profesor
+Escuela o-- "*" Alumno
+@enduml

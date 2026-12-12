@@ -1,0 +1,63 @@
+@startuml
+interface Evaluable {
+    +evaluar(e : Examen) : Real
+}
+enum Turno {
+    MANANA
+}
+class Calificable <<interface>> {
+    +calificar() : Real
+}
+class Escuela {
+    -nombre : String
+    -direccion : String
+    -cuit : String
+    -director : String
+    -matricula : Integer
+    -ciclo : Integer
+    -presupuesto : Real
+    -turno : String
+    +inscribirAlumno(a : Alumno) : void
+    +asignarAula(a : Aula) : void
+    +contratarProfesor(p : Profesor) : void
+    +generarBoletin(a : Alumno) : void
+    +programarExamen(e : Examen) : void
+    +calcularPromedio(a : Alumno) : Real
+    +liquidarSueldos() : void
+    +publicarCalendario() : void
+    +registrarAsistencia(a : Alumno) : void
+    +emitirCertificado(a : Alumno) : void
+}
+class Alumno {
+    -nombre : String
+    -legajo : Integer
+    -dni : String
+    -email : String
+    -promedio : Real
+    +inscribirse(c : Curso) : void
+    +rendirExamen(e : Examen) : void
+    +consultarBoletin() : void
+    +justificarFalta(f : Fecha) : void
+    +solicitarCertificado() : void
+    +entregarTrabajo(t : Trabajo) : void
+}
+class Profesor {
+    -nombre : String
+    -titulo : String
+    -dni : String
+    -legajo : Integer
+    -antiguedad : Integer
+    +dictarClase(c : Curso) : void
+    +corregirExamen(e : Examen) : void
+    +cargarNota(a : Alumno) : void
+    +planificarUnidad() : void
+    +tomarAsistencia() : void
+    +publicarMaterial() : void
+}
+
+Profesor ..|> Evaluable
+Alumno ..|> Calificable
+Escuela o-- "*" Profesor
+Escuela o-- "*" Alumno
+Escuela --> Turno
+@enduml

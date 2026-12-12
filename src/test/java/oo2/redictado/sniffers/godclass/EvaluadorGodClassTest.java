@@ -17,10 +17,10 @@ public class EvaluadorGodClassTest {
     @BeforeEach
     public void setUp() {
         clasificador = new ClasificadorMetodos();
-        ConfiguracionGodClass config = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
+        ConfiguracionGodClass configuracion = new ConfiguracionGodClass(7, 5, 1.5, 2.0);
         evaluador = new EvaluadorGodClass(List.of(
-                new EstrategiaTukey(config),
-                new EstrategiaLeaveOneOut(config)
+                new EstrategiaTukey(configuracion),
+                new EstrategiaLeaveOneOut(configuracion)
         ));
     }
 
@@ -31,20 +31,20 @@ public class EvaluadorGodClassTest {
 
     @Test
     public void detectar_UnaSolaClaseAnalizableAunqueSeaGrande_RetornaVacio() {
-        List<ClaseMetricas> clases = List.of(crearClase("Monolito", 20, 15));
+        List<MetricasDeClase> clases = List.of(crearClase("Monolito", 20, 15));
 
         assertTrue(evaluador.detectar(clases).isEmpty());
     }
 
     @Test
     public void detectar_EntreDosYCuatroClasesAnalizables_DelegaALeaveOneOut() {
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 12, 10),
                 crearClase("Alumno", 2, 2),
                 crearClase("Profesor", 2, 2)
         );
 
-        List<ClaseMetricas> detectadas = evaluador.detectar(clases);
+        List<MetricasDeClase> detectadas = evaluador.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
@@ -52,20 +52,20 @@ public class EvaluadorGodClassTest {
     @Test
     public void detectar_CincoOMasClasesConDispersion_DelegaATukeyYNoALeaveOneOut() {
         // Distribucion TC-13 (n = 9): Tukey da U = (15.5, 12.0) -> solo Escuela.
-        // LOO con k = 2.0 daria falsos positivos en Profesor y Curso.
-        List<ClaseMetricas> clases = List.of(
+        // Leave-One-Out con factorRelativo = 2.0 daria falsos positivos en Profesor y Curso.
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 16, 13),
                 crearClase("Profesor", 9, 7),
                 crearClase("Curso", 8, 6),
-                crearClase("C1", 5, 4),
-                crearClase("C2", 4, 3),
-                crearClase("C3", 3, 2),
-                crearClase("C4", 3, 2),
-                crearClase("C5", 2, 1),
-                crearClase("C6", 1, 1)
+                crearClase("Clase1", 5, 4),
+                crearClase("Clase2", 4, 3),
+                crearClase("Clase3", 3, 2),
+                crearClase("Clase4", 3, 2),
+                crearClase("Clase5", 2, 1),
+                crearClase("Clase6", 1, 1)
         );
 
-        List<ClaseMetricas> detectadas = evaluador.detectar(clases);
+        List<MetricasDeClase> detectadas = evaluador.detectar(clases);
 
         assertEquals(List.of("Escuela"), nombresDe(detectadas));
     }
@@ -74,7 +74,7 @@ public class EvaluadorGodClassTest {
     public void detectar_TiposExcluidosNoCuentanParaCantidadNiSesganMediana() {
         // 3 clases analizables parejas alrededor de (6, 5) y Escuela(10, 8) (no supera 2 * (6, 5) = (12, 10))
         // Mas 3 excluidas chicas que, si entraran al calculo, bajarian la mediana o activarian Tukey
-        List<ClaseMetricas> clases = List.of(
+        List<MetricasDeClase> clases = List.of(
                 crearClase("Escuela", 10, 8),
                 crearClase("Alumno", 6, 5),
                 crearClase("Profesor", 6, 5),
@@ -86,30 +86,30 @@ public class EvaluadorGodClassTest {
         assertTrue(evaluador.detectar(clases).isEmpty());
     }
 
-    private ClaseMetricas crearClase(String nombre, int nom, int noa) {
-        ClaseMetricas metricas = new ClaseMetricas(nombre);
+    private MetricasDeClase crearClase(String nombre, int cantidadDeMetodos, int cantidadDeAtributos) {
+        MetricasDeClase metricas = new MetricasDeClase(nombre);
         metricas.marcarComoAnalizable(new ParserRuleContext());
-        cargarMiembros(metricas, nom, noa);
+        cargarMiembros(metricas, cantidadDeMetodos, cantidadDeAtributos);
         return metricas;
     }
 
-    private ClaseMetricas crearClaseExcluida(String nombre, int nom, int noa) {
-        ClaseMetricas metricas = new ClaseMetricas(nombre);
-        metricas.marcarComoExcluida();
-        cargarMiembros(metricas, nom, noa);
+    private MetricasDeClase crearClaseExcluida(String nombre, int cantidadDeMetodos, int cantidadDeAtributos) {
+        MetricasDeClase metricas = new MetricasDeClase(nombre);
+        metricas.marcarComoExcluido();
+        cargarMiembros(metricas, cantidadDeMetodos, cantidadDeAtributos);
         return metricas;
     }
 
-    private void cargarMiembros(ClaseMetricas metricas, int nom, int noa) {
-        for (int i = 0; i < nom; i++) {
-            metricas.registrarMetodo("operacion" + i, 0, clasificador);
+    private void cargarMiembros(MetricasDeClase metricas, int cantidadDeMetodos, int cantidadDeAtributos) {
+        for (int indice = 0; indice < cantidadDeMetodos; indice++) {
+            metricas.registrarMetodo("operacion" + indice, 0, clasificador);
         }
-        for (int i = 0; i < noa; i++) {
-            metricas.incrementarAtributos();
+        for (int indice = 0; indice < cantidadDeAtributos; indice++) {
+            metricas.registrarAtributo();
         }
     }
 
-    private List<String> nombresDe(List<ClaseMetricas> clases) {
-        return clases.stream().map(ClaseMetricas::getNombreClase).toList();
+    private List<String> nombresDe(List<MetricasDeClase> clases) {
+        return clases.stream().map(MetricasDeClase::getNombreClase).toList();
     }
 }

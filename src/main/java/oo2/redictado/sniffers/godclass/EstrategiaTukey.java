@@ -5,51 +5,51 @@ import java.util.Objects;
 import java.util.function.ToIntFunction;
 
 public class EstrategiaTukey implements EstrategiaDeteccion {
-    private static final int MINIMO_CLASES_TUKEY = 5;
+    private static final int CANTIDAD_MINIMA_DE_CLASES = 5;
 
     private final ConfiguracionGodClass configuracion;
     private final CalculadorUmbralTukey calculador;
 
     public EstrategiaTukey(ConfiguracionGodClass configuracion) {
         this.configuracion = Objects.requireNonNull(configuracion, "La configuracion no puede ser nula");
-        this.calculador = new CalculadorUmbralTukey(configuracion.factorIqr());
+        this.calculador = new CalculadorUmbralTukey(configuracion.factorIntercuartilico());
     }
 
     @Override
-    public boolean aplicaA(int cantidadClases) {
-        return cantidadClases >= MINIMO_CLASES_TUKEY;
+    public boolean aplicaA(int cantidadDeClases) {
+        return cantidadDeClases >= CANTIDAD_MINIMA_DE_CLASES;
     }
 
     @Override
-    public List<ClaseMetricas> detectar(List<ClaseMetricas> clases) {
+    public List<MetricasDeClase> detectar(List<MetricasDeClase> clases) {
         if (!aplicaA(clases.size())) {
             return List.of();
         }
 
-        double umbralNom = calcularUmbralPara(
+        double umbralDeMetodos = calcularUmbralPara(
                 clases,
-                ClaseMetricas::getCantidadMetodosComportamiento,
+                MetricasDeClase::getCantidadMetodosComportamiento,
                 configuracion.minimoMetodos()
         );
-        double umbralNoa = calcularUmbralPara(
+        double umbralDeAtributos = calcularUmbralPara(
                 clases,
-                ClaseMetricas::getCantidadAtributosPropios,
+                MetricasDeClase::getCantidadAtributosPropios,
                 configuracion.minimoAtributos()
         );
 
         return clases.stream()
-                .filter(metricas -> metricas.superaAmbosUmbrales(umbralNom, umbralNoa))
+                .filter(clase -> clase.superaAmbosUmbrales(umbralDeMetodos, umbralDeAtributos))
                 .toList();
     }
 
     private double calcularUmbralPara(
-            List<ClaseMetricas> clases,
-            ToIntFunction<ClaseMetricas> metrica,
-            int piso
+            List<MetricasDeClase> clases,
+            ToIntFunction<MetricasDeClase> extractorDeMetrica,
+            int umbralMinimo
     ) {
         List<Integer> valores = clases.stream()
-                .map(metrica::applyAsInt)
+                .map(extractorDeMetrica::applyAsInt)
                 .toList();
-        return calculador.calcularUmbral(valores, piso);
+        return calculador.calcularUmbral(valores, umbralMinimo);
     }
 }

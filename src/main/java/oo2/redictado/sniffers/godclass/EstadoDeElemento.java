@@ -2,11 +2,11 @@ package oo2.redictado.sniffers.godclass;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 
-public abstract class EstadoAnalisisClase {
+public abstract class EstadoDeElemento {
 
-    public abstract EstadoAnalisisClase marcarComoAnalizable(ParserRuleContext contextoDeclaracion);
+    public abstract EstadoDeElemento marcarComoAnalizable(ParserRuleContext declaracion);
 
-    public abstract EstadoAnalisisClase marcarComoExcluida();
+    public abstract EstadoDeElemento marcarComoExcluido();
 
     public boolean esAnalizable() {
         return false;

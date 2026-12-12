@@ -1,0 +1,37 @@
+@startuml
+interface Evaluable {
+    +evaluar(e : Examen) : Real
+}
+enum Turno {
+    MANANA
+    TARDE
+    NOCHE
+}
+class Calificable <<interface>> {
+    +calificar() : Real
+}
+class Escuela {
+    -nombre : String
+    -direccion : String
+    -cuit : String
+    -director : String
+    -matricula : Integer
+    -ciclo : Integer
+    -presupuesto : Real
+    -turno : String
+    +inscribirAlumno(a : Alumno) : void
+    +asignarAula(a : Aula) : void
+    +contratarProfesor(p : Profesor) : void
+    +generarBoletin(a : Alumno) : void
+    +programarExamen(e : Examen) : void
+    +calcularPromedio(a : Alumno) : Real
+    +liquidarSueldos() : void
+    +publicarCalendario() : void
+    +registrarAsistencia(a : Alumno) : void
+    +emitirCertificado(a : Alumno) : void
+}
+
+Escuela ..|> Evaluable
+Escuela ..|> Calificable
+Escuela --> Turno
+@enduml

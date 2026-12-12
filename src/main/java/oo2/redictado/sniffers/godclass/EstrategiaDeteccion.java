@@ -3,7 +3,7 @@ package oo2.redictado.sniffers.godclass;
 import java.util.List;
 
 public interface EstrategiaDeteccion {
-    boolean aplicaA(int cantidadClases);
+    boolean aplicaA(int cantidadDeClases);
 
-    List<ClaseMetricas> detectar(List<ClaseMetricas> clases);
+    List<MetricasDeClase> detectar(List<MetricasDeClase> clases);
 }

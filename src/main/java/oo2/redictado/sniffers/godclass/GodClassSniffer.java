@@ -8,38 +8,38 @@ import oo2.redictado.plantuml.PlantUmlSniffer;
 import oo2.redictado.plantuml.PlantUmlVisitor;
 
 public class GodClassSniffer extends PlantUmlSniffer {
-    public static final int DEFAULT_MIN_METHODS = 7;
-    public static final int DEFAULT_MIN_ATTRIBUTES = 5;
-    public static final double DEFAULT_IQR_FACTOR = 1.5;
-    public static final double DEFAULT_RELATIVE_FACTOR = 2.0;
+    public static final int MINIMO_METODOS_POR_DEFECTO = 7;
+    public static final int MINIMO_ATRIBUTOS_POR_DEFECTO = 5;
+    public static final double FACTOR_INTERCUARTILICO_POR_DEFECTO = 1.5;
+    public static final double FACTOR_RELATIVO_POR_DEFECTO = 2.0;
 
     private final List<EstrategiaDeteccion> estrategias;
 
     public GodClassSniffer() {
         this(
-                DEFAULT_MIN_METHODS,
-                DEFAULT_MIN_ATTRIBUTES,
-                DEFAULT_IQR_FACTOR,
-                DEFAULT_RELATIVE_FACTOR
+                MINIMO_METODOS_POR_DEFECTO,
+                MINIMO_ATRIBUTOS_POR_DEFECTO,
+                FACTOR_INTERCUARTILICO_POR_DEFECTO,
+                FACTOR_RELATIVO_POR_DEFECTO
         );
     }
 
-    public GodClassSniffer(SnifferParams params) {
+    public GodClassSniffer(SnifferParams parametros) {
         this(
-                params.getInt("minMethods", DEFAULT_MIN_METHODS),
-                params.getInt("minAttributes", DEFAULT_MIN_ATTRIBUTES),
-                params.getDouble("iqrFactor", DEFAULT_IQR_FACTOR),
-                params.getDouble("relativeFactor", DEFAULT_RELATIVE_FACTOR)
+                parametros.getInt("minimoMetodos", MINIMO_METODOS_POR_DEFECTO),
+                parametros.getInt("minimoAtributos", MINIMO_ATRIBUTOS_POR_DEFECTO),
+                parametros.getDouble("factorIntercuartilico", FACTOR_INTERCUARTILICO_POR_DEFECTO),
+                parametros.getDouble("factorRelativo", FACTOR_RELATIVO_POR_DEFECTO)
         );
     }
 
     public GodClassSniffer(
-            int minMethods,
-            int minAttributes,
-            double iqrFactor,
-            double relativeFactor
+            int minimoMetodos,
+            int minimoAtributos,
+            double factorIntercuartilico,
+            double factorRelativo
     ) {
-        this(new ConfiguracionGodClass(minMethods, minAttributes, iqrFactor, relativeFactor));
+        this(new ConfiguracionGodClass(minimoMetodos, minimoAtributos, factorIntercuartilico, factorRelativo));
     }
 
     public GodClassSniffer(ConfiguracionGodClass configuracion) {

@@ -7,8 +7,8 @@ import java.util.Objects;
 import java.util.function.ToIntFunction;
 
 public class EstrategiaLeaveOneOut implements EstrategiaDeteccion {
-    private static final int MINIMO_CLASES_LOO = 2;
-    private static final int MAXIMO_CLASES_EXCLUSIVO = 5;
+    private static final int CANTIDAD_MINIMA_DE_CLASES = 2;
+    private static final int CANTIDAD_MAXIMA_EXCLUSIVA_DE_CLASES = 5;
 
     private final ConfiguracionGodClass configuracion;
 
@@ -17,33 +17,34 @@ public class EstrategiaLeaveOneOut implements EstrategiaDeteccion {
     }
 
     @Override
-    public boolean aplicaA(int cantidadClases) {
-        return cantidadClases >= MINIMO_CLASES_LOO && cantidadClases < MAXIMO_CLASES_EXCLUSIVO;
+    public boolean aplicaA(int cantidadDeClases) {
+        return cantidadDeClases >= CANTIDAD_MINIMA_DE_CLASES
+                && cantidadDeClases < CANTIDAD_MAXIMA_EXCLUSIVA_DE_CLASES;
     }
 
     @Override
-    public List<ClaseMetricas> detectar(List<ClaseMetricas> clases) {
-        if (clases.size() < MINIMO_CLASES_LOO) {
+    public List<MetricasDeClase> detectar(List<MetricasDeClase> clases) {
+        if (clases.size() < CANTIDAD_MINIMA_DE_CLASES) {
             return List.of();
         }
 
-        List<ClaseMetricas> detectadas = new ArrayList<>();
-        for (int i = 0; i < clases.size(); i++) {
-            ClaseMetricas candidata = clases.get(i);
-            double umbralNom = calcularUmbralPara(
+        List<MetricasDeClase> detectadas = new ArrayList<>();
+        for (int indiceCandidata = 0; indiceCandidata < clases.size(); indiceCandidata++) {
+            MetricasDeClase candidata = clases.get(indiceCandidata);
+            double umbralDeMetodos = calcularUmbralPara(
                     clases,
-                    i,
-                    ClaseMetricas::getCantidadMetodosComportamiento,
+                    indiceCandidata,
+                    MetricasDeClase::getCantidadMetodosComportamiento,
                     configuracion.minimoMetodos()
             );
-            double umbralNoa = calcularUmbralPara(
+            double umbralDeAtributos = calcularUmbralPara(
                     clases,
-                    i,
-                    ClaseMetricas::getCantidadAtributosPropios,
+                    indiceCandidata,
+                    MetricasDeClase::getCantidadAtributosPropios,
                     configuracion.minimoAtributos()
             );
 
-            if (candidata.superaAmbosUmbrales(umbralNom, umbralNoa)) {
+            if (candidata.superaAmbosUmbrales(umbralDeMetodos, umbralDeAtributos)) {
                 detectadas.add(candidata);
             }
         }
@@ -51,27 +52,27 @@ public class EstrategiaLeaveOneOut implements EstrategiaDeteccion {
     }
 
     private double calcularUmbralPara(
-            List<ClaseMetricas> clases,
+            List<MetricasDeClase> clases,
             int indiceExcluido,
-            ToIntFunction<ClaseMetricas> metrica,
-            int piso
+            ToIntFunction<MetricasDeClase> extractorDeMetrica,
+            int umbralMinimo
     ) {
-        List<Integer> valoresResto = extraerValoresSinIndice(clases, indiceExcluido, metrica);
-        Collections.sort(valoresResto);
-        double medianaResto = calcularMediana(valoresResto);
-        double umbralRelativo = configuracion.factorRelativo() * medianaResto;
-        return Math.max(umbralRelativo, piso);
+        List<Integer> valoresDeOtrasClases = extraerValoresSinIndice(clases, indiceExcluido, extractorDeMetrica);
+        Collections.sort(valoresDeOtrasClases);
+        double medianaDeOtrasClases = calcularMediana(valoresDeOtrasClases);
+        double umbralRelativo = configuracion.factorRelativo() * medianaDeOtrasClases;
+        return Math.max(umbralRelativo, umbralMinimo);
     }
 
     private List<Integer> extraerValoresSinIndice(
-            List<ClaseMetricas> clases,
+            List<MetricasDeClase> clases,
             int indiceExcluido,
-            ToIntFunction<ClaseMetricas> metrica
+            ToIntFunction<MetricasDeClase> extractorDeMetrica
     ) {
         List<Integer> valores = new ArrayList<>(clases.size() - 1);
-        for (int i = 0; i < clases.size(); i++) {
-            if (i != indiceExcluido) {
-                valores.add(metrica.applyAsInt(clases.get(i)));
+        for (int indice = 0; indice < clases.size(); indice++) {
+            if (indice != indiceExcluido) {
+                valores.add(extractorDeMetrica.applyAsInt(clases.get(indice)));
             }
         }
         return valores;

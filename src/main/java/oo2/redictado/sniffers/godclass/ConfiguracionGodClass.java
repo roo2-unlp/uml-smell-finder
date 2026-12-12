@@ -3,7 +3,7 @@ package oo2.redictado.sniffers.godclass;
 public record ConfiguracionGodClass(
         int minimoMetodos,
         int minimoAtributos,
-        double factorIqr,
+        double factorIntercuartilico,
         double factorRelativo
 ) {
     public ConfiguracionGodClass {
@@ -13,8 +13,10 @@ public record ConfiguracionGodClass(
         if (minimoAtributos < 0) {
             throw new IllegalArgumentException("minimoAtributos no puede ser negativo: " + minimoAtributos);
         }
-        if (!Double.isFinite(factorIqr) || factorIqr < 0) {
-            throw new IllegalArgumentException("factorIqr no puede ser negativo, infinito ni NaN: " + factorIqr);
+        if (!Double.isFinite(factorIntercuartilico) || factorIntercuartilico < 0) {
+            throw new IllegalArgumentException(
+                    "factorIntercuartilico no puede ser negativo, infinito ni NaN: " + factorIntercuartilico
+            );
         }
         if (!Double.isFinite(factorRelativo) || factorRelativo < 0) {
             throw new IllegalArgumentException("factorRelativo no puede ser negativo, infinito ni NaN: " + factorRelativo);

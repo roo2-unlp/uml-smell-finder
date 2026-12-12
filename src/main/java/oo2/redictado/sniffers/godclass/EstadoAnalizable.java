@@ -4,7 +4,7 @@ import java.util.Objects;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 
-public class EstadoAnalizable extends EstadoAnalisisClase {
+public class EstadoAnalizable extends EstadoDeElemento {
     private final ParserRuleContext primeraDeclaracion;
 
     public EstadoAnalizable(ParserRuleContext primeraDeclaracion) {
@@ -15,13 +15,13 @@ public class EstadoAnalizable extends EstadoAnalisisClase {
     }
 
     @Override
-    public EstadoAnalisisClase marcarComoAnalizable(ParserRuleContext contextoDeclaracion) {
+    public EstadoDeElemento marcarComoAnalizable(ParserRuleContext declaracion) {
         return this;
     }
 
     @Override
-    public EstadoAnalisisClase marcarComoExcluida() {
-        return new EstadoExcluida();
+    public EstadoDeElemento marcarComoExcluido() {
+        return new EstadoExcluido();
     }
 
     @Override

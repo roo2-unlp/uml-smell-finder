@@ -8,38 +8,38 @@ import oo2.redictado.plantuml.antlr4.PlantUmlParser.StereotypeContext;
 
 class ExtractorSintacticoPlantUml {
 
-    String extraerNombreClase(ClassNameContext ctx) {
-        if (ctx.STRING() != null) {
-            String textoCrudo = ctx.STRING().getText();
+    String extraerNombreClase(ClassNameContext nombreDeClase) {
+        if (nombreDeClase.STRING() != null) {
+            String textoCrudo = nombreDeClase.STRING().getText();
             return textoCrudo.substring(1, textoCrudo.length() - 1);
         }
-        return ctx.IDENTIFIER().getText();
+        return nombreDeClase.IDENTIFIER().getText();
     }
 
-    boolean esDeclaracionAnalizable(ClassDeclarationContext ctx) {
-        if (!esClaseOAbstracta(ctx)) {
+    boolean esDeclaracionAnalizable(ClassDeclarationContext declaracion) {
+        if (!esClaseOAbstracta(declaracion)) {
             return false;
         }
-        ClassTailContext cola = ctx.classTail();
-        if (cola == null) {
+        ClassTailContext detalleDeDeclaracion = declaracion.classTail();
+        if (detalleDeDeclaracion == null) {
             return true;
         }
-        return !tieneEstereotipoInterfaz(cola.stereotype());
+        return !tieneEstereotipoInterfaz(detalleDeDeclaracion.stereotype());
     }
 
-    String extraerNombreMetodo(MethodSignatureContext ctx) {
-        return ctx.IDENTIFIER().getText();
+    String extraerNombreMetodo(MethodSignatureContext firmaDeMetodo) {
+        return firmaDeMetodo.IDENTIFIER().getText();
     }
 
-    int contarParametros(MethodSignatureContext ctx) {
-        return ctx.paramList() == null ? 0 : ctx.paramList().param().size();
+    int contarParametros(MethodSignatureContext firmaDeMetodo) {
+        return firmaDeMetodo.paramList() == null ? 0 : firmaDeMetodo.paramList().param().size();
     }
 
-    private boolean esClaseOAbstracta(ClassDeclarationContext ctx) {
-        if (ctx.classKind() != null) {
-            return ctx.classKind().CLASS() != null;
+    private boolean esClaseOAbstracta(ClassDeclarationContext declaracion) {
+        if (declaracion.classKind() != null) {
+            return declaracion.classKind().CLASS() != null;
         }
-        return ctx.ABSTRACT() != null;
+        return declaracion.ABSTRACT() != null;
     }
 
     private boolean tieneEstereotipoInterfaz(StereotypeContext estereotipo) {

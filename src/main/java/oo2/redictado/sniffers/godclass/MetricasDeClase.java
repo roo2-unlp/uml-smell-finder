@@ -4,26 +4,26 @@ import java.util.Objects;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 
-public class ClaseMetricas {
+public class MetricasDeClase {
     private final String nombreClase;
-    private EstadoAnalisisClase estado;
+    private EstadoDeElemento estado;
     private int cantidadMetodosComportamiento;
     private int cantidadAtributosPropios;
 
-    public ClaseMetricas(String nombreClase) {
+    public MetricasDeClase(String nombreClase) {
         this.nombreClase = Objects.requireNonNull(nombreClase, "El nombre de la clase no puede ser nulo");
         this.estado = new EstadoPendiente();
     }
 
-    public void marcarComoAnalizable(ParserRuleContext contextoDeclaracion) {
-        this.estado = this.estado.marcarComoAnalizable(contextoDeclaracion);
+    public void marcarComoAnalizable(ParserRuleContext declaracion) {
+        this.estado = this.estado.marcarComoAnalizable(declaracion);
     }
 
-    public void marcarComoExcluida() {
-        this.estado = this.estado.marcarComoExcluida();
+    public void marcarComoExcluido() {
+        this.estado = this.estado.marcarComoExcluido();
     }
 
-    public void incrementarAtributos() {
+    public void registrarAtributo() {
         this.cantidadAtributosPropios++;
     }
 
@@ -33,9 +33,9 @@ public class ClaseMetricas {
         }
     }
 
-    public boolean superaAmbosUmbrales(double umbralNom, double umbralNoa) {
-        return this.cantidadMetodosComportamiento > umbralNom
-                && this.cantidadAtributosPropios > umbralNoa;
+    public boolean superaAmbosUmbrales(double umbralDeMetodos, double umbralDeAtributos) {
+        return this.cantidadMetodosComportamiento > umbralDeMetodos
+                && this.cantidadAtributosPropios > umbralDeAtributos;
     }
 
     public String getNombreClase() {
