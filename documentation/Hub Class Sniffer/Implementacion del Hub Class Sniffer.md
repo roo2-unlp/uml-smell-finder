@@ -62,7 +62,7 @@ Una referencia solo se convierte en dependencia si el tipo se resuelve a una cla
 
 ### Relaciones
 
-`visitRelationship` lee los dos extremos y el texto del token `ARROW`. Las flechas con `|` se descartan porque corresponden a generalización o implementación. Para el resto, una punta en el extremo izquierdo invierte el origen y el destino (`A <-- H` significa que `H` conoce a `A`). Si no hay punta izquierda, se usa el sentido de izquierda a derecha, que es el que expresan los ejemplos como `A o-- H`.
+`visitRelationship` lee los dos extremos y el texto del token `ARROW`. Las flechas con `|` se descartan porque corresponden a generalización o implementación. Para el resto se mira qué hay en cada extremo de la flecha. La punta (`<` o `>`) señala a la clase conocida y el rombo (`o` o `*`) queda del lado de la clase que conoce. Por eso `A --> H` y `H <-- A` dicen lo mismo, que `A` conoce a `H`, y pasa igual con `A o-- H` y `H --o A`. Si la flecha tiene punta en los dos extremos, como `A <--> H`, se cuentan las dos direcciones. Si no tiene punta ni rombo, como `A -- H`, se lee de izquierda a derecha.
 
 Esta regla conserva la dirección relevante para las relaciones entrantes: para decidir si `H` es Hub, se cuentan las referencias cuyo destino es `H`; sus relaciones salientes no aumentan ese conteo.
 
