@@ -18,14 +18,14 @@ La comparación se hace por operación del contrato:
 
 1. Busca operaciones disponibles en la clase con el mismo nombre.
 2. Si no encuentra ninguna, registra que la operación está ausente. Si encuentra operaciones con ese nombre, pero ninguna tiene la misma cantidad, tipos y orden de parámetros, registra firma incompatible.
-3. Si hay una operación con firma compatible, comprueba su visibilidad, si es estática o de instancia, si está declarada abstracta y si su retorno es compatible. Para el retorno, acepta el mismo tipo o un subtipo según las generalizaciones del diagrama.
+3. Si hay una operación con firma compatible, comprueba su visibilidad, si es estática o de instancia, si está declarada abstracta y si su retorno es compatible. Para el retorno, acepta el mismo tipo o un subtipo según las generalizaciones del diagrama. Revisa los cuatro aspectos y registra todos los problemas que encuentra, no solo el primero.
 4. Si alguna sobrecarga cumple el contrato, no registra mismatch para esa operación. Las operaciones adicionales no se reportan.
 
 Cada relación clase-interfaz se analiza por separado. Por eso, si una clase realiza varias interfaces, el incumplimiento de una operación se reporta para la interfaz cuyo contrato no se cumple; no afecta a las demás. Una clase abstracta no se analiza como una implementación concreta incompleta.
 
 ## Reporte
 
-Por cada operación del contrato que la clase no satisface, el sniffer agrega un aroma al reporte con la línea y el motivo. Cuando encuentra una operación incompatible, indica la línea de esa operación. Cuando la operación está ausente, indica la línea de la relación de realización, que es donde se declara el compromiso de implementar la interfaz. El mensaje identifica la clase, la interfaz, la operación requerida y el motivo detectado.
+Por cada operación del contrato que la clase no satisface, el sniffer agrega un aroma al reporte con la línea y el motivo. Si la operación tiene la firma correcta pero varios problemas a la vez (por ejemplo, es privada, estática y con otro retorno), agrega un aroma por cada problema, todos en la línea de esa operación. La operación ausente y la firma incompatible generan un solo aroma, porque en esos casos no hay una operación equivalente con la que comparar lo demás. Cuando encuentra una operación incompatible, indica la línea de esa operación. Cuando la operación está ausente, indica la línea de la relación de realización, que es donde se declara el compromiso de implementar la interfaz. El mensaje identifica la clase, la interfaz, la operación requerida y el motivo detectado.
 
 Al procesar [`ejemplo.puml`](./ejemplo.puml), el reporte esperado tendría un aroma por cada clase que incumple el contrato.
 
@@ -43,6 +43,8 @@ Al procesar [`ejemplo.puml`](./ejemplo.puml), el reporte esperado tendría un ar
 ## Cómo ejecutarlo
 
 Se necesita Java 21 o superior. No hace falta instalar Maven ni ANTLR: el repositorio trae el wrapper (`mvnw` / `mvnw.cmd`) y las dependencias se descargan solas la primera vez. Todos los comandos se corren desde la raíz del repositorio.
+
+Probado en Windows 11 con Java 21 (Temurin) y Maven 3.9.9 a través del wrapper.
 
 En Windows (PowerShell) se usa `.\mvnw.cmd`; en Linux o macOS, `./mvnw`. Los ejemplos están para PowerShell.
 
