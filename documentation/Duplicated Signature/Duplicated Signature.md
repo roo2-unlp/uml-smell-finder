@@ -45,6 +45,29 @@ mvn -q compile exec:java -Dexec.args="--sniffers DuplicatedSignatureSniffer ""do
 
 Si el diagrama no tiene firmas duplicadas, el reporte indica `The diagram smells good.`.
 
+## Entorno y pruebas
+
+Probado en Windows y Linux con:
+
+- **Java:** 21 (o superior)
+- **Maven:** 3.9.9 (instalado o mediante el wrapper `./mvnw` / `mvnw.cmd`)
+
+Para correr los tests del sniffer, abrir una terminal dentro de la carpeta `uml-smell-finder` (la raíz del repositorio, donde están `pom.xml` y `mvnw`) y ejecutar:
+
+Linux/macOS:
+
+```bash
+./mvnw test -Dtest=DuplicatedSignatureSnifferTest
+```
+
+Windows (cmd):
+
+```cmd
+mvnw.cmd test -Dtest=DuplicatedSignatureSnifferTest
+```
+
+Si Maven está instalado en el sistema se puede usar `mvn` en lugar del wrapper, y para correr toda la suite del proyecto alcanza con `./mvnw test` (o `mvnw.cmd test`).
+
 Limitaciones:
 
 - En `cargar(Real)` la gramática lee `Real` como el nombre del parámetro. El sniffer lo toma como el tipo, así que `cargar(monto)` y `cargar(importe)` cuentan como firmas distintas.

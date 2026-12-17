@@ -86,6 +86,26 @@ public class DuplicatedSignatureSnifferTest {
     }
 
     @Test
+    public void testReportaAunqueTenganModificadoresStaticOAbstract() {
+        String code = """
+                @startuml
+                class Vehiculo
+                abstract class Auto extends Vehiculo {
+                    +{static} crear() : Vehiculo
+                    +{abstract} arrancarMotor() : void
+                }
+                class Moto extends Vehiculo {
+                    +crear() : Vehiculo
+                    +arrancarMotor() : void
+                }
+                @enduml
+                """;
+        AromaReport report = finder.sniff(code);
+
+        assertEquals(2, report.getAromas().size());
+    }
+
+    @Test
     public void testReportaConEstiloJavaYEstiloUml() {
         String code = """
                 @startuml
@@ -330,6 +350,22 @@ public class DuplicatedSignatureSnifferTest {
                 }
                 class Moto extends Vehiculo {
                     +acelerar(kmh : Real) : void
+                }
+                @enduml
+                """;
+        assertFalse(finder.sniff(code).stinks());
+    }
+
+    @Test
+    public void testNoReportaConTiposConDistintasMayusculas() {
+        String code = """
+                @startuml
+                class Vehiculo
+                class Auto extends Vehiculo {
+                    +cargar(litros : Real) : void
+                }
+                class Moto extends Vehiculo {
+                    +cargar(litros : real) : void
                 }
                 @enduml
                 """;
