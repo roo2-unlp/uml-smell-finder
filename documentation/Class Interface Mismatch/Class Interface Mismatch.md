@@ -39,3 +39,46 @@ Al procesar [`ejemplo.puml`](./ejemplo.puml), el reporte esperado tendría un ar
 ```
 
 `RepositorioCompleto` cumple el contrato y no genera un aroma. Si no se detecta ningún incumplimiento, el framework informa `The diagram smells good.`
+
+## Cómo ejecutarlo
+
+Se necesita Java 21 o superior. No hace falta instalar Maven ni ANTLR: el repositorio trae el wrapper (`mvnw` / `mvnw.cmd`) y las dependencias se descargan solas la primera vez. Todos los comandos se corren desde la raíz del repositorio.
+
+En Windows (PowerShell) se usa `.\mvnw.cmd`; en Linux o macOS, `./mvnw`. Los ejemplos están para PowerShell.
+
+### Correr los tests
+
+Todos los tests del proyecto:
+
+```powershell
+.\mvnw.cmd test
+```
+
+Solo los del sniffer:
+
+```powershell
+.\mvnw.cmd test "-Dtest=ClassInterfaceMismatchTest"
+```
+
+### Analizar un diagrama
+
+Para correr solo este sniffer sobre el diagrama de ejemplo:
+
+```powershell
+.\mvnw.cmd -q compile exec:java "-Dexec.args=--sniffers ClassInterfaceMismatchSniffer 'documentation/Class Interface Mismatch/ejemplo.puml'"
+```
+
+Para correr todos los sniffers del catálogo, se saca `--sniffers ClassInterfaceMismatchSniffer` y se deja solo la ruta del diagrama.
+
+Cosas a tener en cuenta:
+
+- La ruta de esta carpeta tiene espacios, por eso va entre comillas simples dentro de `exec.args`. Sin ellas, el programa recibe la ruta partida en varios argumentos y solo muestra el mensaje de uso (`Usage: UmlSmellFinder ...`).
+- En PowerShell todo el `-Dexec.args=...` tiene que ir entre comillas dobles. Si no, PowerShell corta el argumento en el punto y Maven no lo recibe bien.
+- El `-q` oculta el log de Maven para que se vea solo el reporte.
+- Si los acentos del reporte se ven mal en la consola de Windows, se puede correr `chcp 65001` antes del comando.
+
+En Linux o macOS, el mismo análisis es:
+
+```bash
+./mvnw -q compile exec:java -Dexec.args="--sniffers ClassInterfaceMismatchSniffer 'documentation/Class Interface Mismatch/ejemplo.puml'"
+```
