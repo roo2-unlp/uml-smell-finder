@@ -4,10 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,30 +23,131 @@ public class ClassInterfaceMismatchTest {
     }
 
     @Test
-    public void testEjemploConIncumplimientosDelContrato() throws IOException {
-        Path path = Path.of("documentation/Class Interface Mismatch/ejemplo.puml");
-        String code = Files.readString(path);
+    public void testReportaOperacionAusente() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                  + guardar(entidad : Entidad) : void
+                }
+                class RepositorioIncompleto {
+                  + guardar(entidad : Entidad) : void
+                }
+                Repositorio <|.. RepositorioIncompleto
+                @enduml
+                """;
 
         AromaReport report = finder.sniff(code);
 
         assertTrue(report.stinks());
-        assertEquals(6, report.getAromas().size());
+        assertEquals(1, report.getAromas().size());
+        // como la operacion no esta, se marca la linea de la realizacion
+        assertContainsAroma(report, 9, "RepositorioIncompleto realiza Repositorio, pero no ofrece buscar(id : String) : Entidad (operación ausente)");
+    }
 
-        assertContainsAroma(report, 52, "RepositorioIncompleto realiza Repositorio, pero no ofrece buscar(id : String) : Entidad (operación ausente)");
-        assertContainsAroma(report, 23, "RepositorioConFirmaIncompatible realiza Repositorio, pero buscar(id : Integer) : Entidad no coincide con buscar(id : String) : Entidad (firma incompatible)");
-        assertContainsAroma(report, 29, "RepositorioConVisibilidadReducida realiza Repositorio, pero buscar(id : String) : Entidad tiene visibilidad privada y la interfaz la declara pública (visibilidad reducida)");
-        assertContainsAroma(report, 35, "RepositorioConOperacionEstatica realiza Repositorio, pero buscar(id : String) : Entidad es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)");
-        assertContainsAroma(report, 41, "RepositorioConOperacionAbstracta realiza Repositorio, pero buscar(id : String) : Entidad está declarada abstracta en una clase concreta (implementación diferida)");
-        assertContainsAroma(report, 47, "RepositorioConRetornoIncompatible realiza Repositorio, pero buscar(id : String) : String no tiene un retorno compatible con Entidad (retorno incompatible)");
+    @Test
+    public void testReportaFirmaIncompatible() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConFirmaIncompatible {
+                  + buscar(id : Integer) : Entidad
+                }
+                Repositorio <|.. RepositorioConFirmaIncompatible
+                @enduml
+                """;
 
-        String formatted = new PlainTextFormatter().format(report);
-        System.out.print(formatted);
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 52:"));
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 23:"));
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 29:"));
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 35:"));
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 41:"));
-        assertTrue(formatted.contains("[ClassInterfaceMismatchSniffer] line 47:"));
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConFirmaIncompatible realiza Repositorio, pero buscar(id : Integer) : Entidad no coincide con buscar(id : String) : Entidad (firma incompatible)");
+    }
+
+    @Test
+    public void testReportaVisibilidadReducida() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConVisibilidadReducida {
+                  - buscar(id : String) : Entidad
+                }
+                Repositorio <|.. RepositorioConVisibilidadReducida
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConVisibilidadReducida realiza Repositorio, pero buscar(id : String) : Entidad tiene visibilidad privada y la interfaz la declara pública (visibilidad reducida)");
+    }
+
+    @Test
+    public void testReportaOperacionEstatica() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConOperacionEstatica {
+                  + {static} buscar(id : String) : Entidad
+                }
+                Repositorio <|.. RepositorioConOperacionEstatica
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConOperacionEstatica realiza Repositorio, pero buscar(id : String) : Entidad es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)");
+    }
+
+    @Test
+    public void testReportaOperacionAbstractaEnClaseConcreta() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConOperacionAbstracta {
+                  + {abstract} buscar(id : String) : Entidad
+                }
+                Repositorio <|.. RepositorioConOperacionAbstracta
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConOperacionAbstracta realiza Repositorio, pero buscar(id : String) : Entidad está declarada abstracta en una clase concreta (implementación diferida)");
+    }
+
+    @Test
+    public void testReportaRetornoIncompatible() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConRetornoIncompatible {
+                  + buscar(id : String) : String
+                }
+                Repositorio <|.. RepositorioConRetornoIncompatible
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConRetornoIncompatible realiza Repositorio, pero buscar(id : String) : String no tiene un retorno compatible con Entidad (retorno incompatible)");
     }
 
     @Test
