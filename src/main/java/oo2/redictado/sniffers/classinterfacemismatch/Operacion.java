@@ -1,6 +1,7 @@
 package oo2.redictado.sniffers.classinterfacemismatch;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -21,6 +22,23 @@ public record Operacion(String nombre, List<Parametro> parametros, String retorn
 
     public List<String> tiposDeParametros() {
         return parametros.stream().map(Parametro::tipo).toList();
+    }
+
+    // escala de la documentacion: + > ~ > # > -
+    private static final Map<String, Integer> NIVEL_DE_VISIBILIDAD = Map.of("+", 4, "~", 3, "#", 2, "-", 1);
+    private static final Map<String, String> NOMBRES_DE_VISIBILIDAD =
+            Map.of("+", "pública", "~", "de paquete", "#", "protegida", "-", "privada");
+
+    // si falta la visibilidad en alguno de los dos lados no se reporta
+    public boolean tieneVisibilidadMasRestringidaQue(Operacion otra) {
+        if (visibilidad == null || otra.visibilidad() == null) {
+            return false;
+        }
+        return NIVEL_DE_VISIBILIDAD.get(visibilidad) < NIVEL_DE_VISIBILIDAD.get(otra.visibilidad());
+    }
+
+    public String nombreDeLaVisibilidad() {
+        return NOMBRES_DE_VISIBILIDAD.get(visibilidad);
     }
 
     @Override
