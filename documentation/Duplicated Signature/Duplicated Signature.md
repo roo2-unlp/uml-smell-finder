@@ -18,7 +18,7 @@ El sniffer no analiza las interfaces, escritas con `interface` o con el estereot
 
 [`ejemplo.puml`](./ejemplo.puml) tiene a `Auto` y `Moto` con dos métodos iguales que `Vehiculo` no declara. También declaran `frenar()`, pero ese método no se reporta porque `Vehiculo` lo declara como abstracto:
 
-El ejemplo usa `./mvnw` (Maven Wrapper). Este script trae su propia versión de Maven, así que no hace falta instalar Maven en la máquina. Si Maven está instalado en el sistema, se puede usar `mvn` en lugar del wrapper.
+El ejemplo usa `./mvnw` (Maven Wrapper). Este script trae su propia versión de Maven, así que no hace falta instalar Maven en la máquina.
 
 Linux/macOS:
 
@@ -68,7 +68,7 @@ mvnw.cmd test -Dtest=DuplicatedSignatureSnifferTest
 
 Si Maven está instalado en el sistema se puede usar `mvn` en lugar del wrapper, y para correr toda la suite del proyecto alcanza con `./mvnw test` (o `mvnw.cmd test`).
 
-Limitaciones:
+## Limitaciones
 
 - En `cargar(Real)` la gramática lee `Real` como el nombre del parámetro. El sniffer lo toma como el tipo, así que `cargar(monto)` y `cargar(importe)` cuentan como firmas distintas.
 - `-obtener()` se lee mal, como un método llamado `btener`. Hay que escribir `- obtener()`. Lo mismo pasa con los nombres que empiezan con `x`.
