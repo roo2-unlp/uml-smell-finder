@@ -1,5 +1,6 @@
 package oo2.redictado.sniffers.classinterfacemismatch;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -28,7 +29,7 @@ public class Realizacion {
         }
     }
 
-    // a lo sumo un aroma por cada operacion del contrato
+    // ausente y firma incompatible dan un solo aroma. Si la firma coincide, va un aroma por cada problema
     private void verificarOperacion(Operacion requerida, List<Operacion> disponibles, ClassInterfaceMismatchVisitor visitor) {
         String inicio = clase.getNombre() + " realiza " + interfaz.getNombre() + ", pero ";
 
@@ -48,29 +49,32 @@ public class Realizacion {
         }
 
         // si alguna sobrecarga cumple todo, esta bien
-        if (conLaMismaFirma.stream().anyMatch(ofrecida -> problemaEntre(requerida, ofrecida, visitor) == null)) {
+        if (conLaMismaFirma.stream().anyMatch(ofrecida -> problemasEntre(requerida, ofrecida, visitor).isEmpty())) {
             return;
         }
         Operacion ofrecida = conLaMismaFirma.get(0);
-        visitor.reportar(inicio + ofrecida + " " + problemaEntre(requerida, ofrecida, visitor), ofrecida.dondeSeDeclara());
+        for (String problema : problemasEntre(requerida, ofrecida, visitor)) {
+            visitor.reportar(inicio + ofrecida + " " + problema, ofrecida.dondeSeDeclara());
+        }
     }
 
-    // devuelve el primer problema que encuentra (4.3 a 4.6), o null si la operacion cumple
-    private String problemaEntre(Operacion requerida, Operacion ofrecida, ClassInterfaceMismatchVisitor visitor) {
+    // junta todos los problemas que tiene la operacion (4.3 a 4.6). Si cumple, la lista queda vacia
+    private List<String> problemasEntre(Operacion requerida, Operacion ofrecida, ClassInterfaceMismatchVisitor visitor) {
+        List<String> problemas = new ArrayList<>();
         if (ofrecida.tieneVisibilidadMasRestringidaQue(requerida)) {
-            return "tiene visibilidad " + ofrecida.nombreDeLaVisibilidad() + " y la interfaz la declara "
-                    + requerida.nombreDeLaVisibilidad() + " (visibilidad reducida)";
+            problemas.add("tiene visibilidad " + ofrecida.nombreDeLaVisibilidad() + " y la interfaz la declara "
+                    + requerida.nombreDeLaVisibilidad() + " (visibilidad reducida)");
         }
         if (ofrecida.esEstatica() && !requerida.esEstatica()) {
-            return "es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)";
+            problemas.add("es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)");
         }
         if (ofrecida.esAbstracta()) {
-            return "está declarada abstracta en una clase concreta (implementación diferida)";
+            problemas.add("está declarada abstracta en una clase concreta (implementación diferida)");
         }
         if (!retornoCompatible(requerida.retorno(), ofrecida.retorno(), visitor)) {
-            return "no tiene un retorno compatible con " + requerida.retorno() + " (retorno incompatible)";
+            problemas.add("no tiene un retorno compatible con " + requerida.retorno() + " (retorno incompatible)");
         }
-        return null;
+        return problemas;
     }
 
     // vale el mismo tipo o un subtipo segun las herencias del diagrama. Si falta alguno, no se reporta

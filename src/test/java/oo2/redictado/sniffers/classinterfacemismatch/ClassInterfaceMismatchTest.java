@@ -151,6 +151,30 @@ public class ClassInterfaceMismatchTest {
     }
 
     @Test
+    public void testReportaTodosLosProblemasDeUnaOperacion() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioConVariosProblemas {
+                  - {static} buscar(id : String) : String
+                }
+                Repositorio <|.. RepositorioConVariosProblemas
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        // es privada, estatica y con otro retorno: sale un aroma por cada problema, todos en la misma linea
+        assertEquals(3, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String tiene visibilidad privada y la interfaz la declara pública (visibilidad reducida)");
+        assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)");
+        assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String no tiene un retorno compatible con Entidad (retorno incompatible)");
+    }
+
+    @Test
     public void testContratoCumplidoHueleBien() {
         String code = """
                 @startuml
