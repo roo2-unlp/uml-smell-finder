@@ -2,6 +2,7 @@ package oo2.redictado.sniffers.classinterfacemismatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -172,6 +173,84 @@ public class ClassInterfaceMismatchTest {
         assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String tiene visibilidad privada y la interfaz la declara pública (visibilidad reducida)");
         assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String es estática y la interfaz requiere una operación de instancia (estaticidad incompatible)");
         assertContainsAroma(report, 6, "RepositorioConVariosProblemas realiza Repositorio, pero buscar(id : String) : String no tiene un retorno compatible con Entidad (retorno incompatible)");
+    }
+
+    @Test
+    public void testParametroSinTipoContraUnoConTipoEsFirmaIncompatible() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioSinTipos {
+                  + buscar(id) : Entidad
+                }
+                Repositorio <|.. RepositorioSinTipos
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        // la interfaz pide String y la clase no dice nada: la firma no coincide
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioSinTipos realiza Repositorio, pero buscar(id) : Entidad no coincide con buscar(id : String) : Entidad (firma incompatible)");
+    }
+
+    @Test
+    public void testParametrosSinTipoEnAmbosLadosNoSeReporta() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id) : Entidad
+                }
+                class RepositorioMemoria {
+                  + buscar(codigo) : Entidad
+                }
+                Repositorio <|.. RepositorioMemoria
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        // un parametro sin tipo es valido en PlantUML, no se reporta por si mismo
+        assertFalse(report.stinks());
+        assertEquals(0, report.getAromas().size());
+    }
+
+    @Test
+    public void testDistintaCantidadDeParametrosEsFirmaIncompatible() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(id : String) : Entidad
+                }
+                class RepositorioSinParametros {
+                  + buscar() : Entidad
+                }
+                Repositorio <|.. RepositorioSinParametros
+                @enduml
+                """;
+
+        AromaReport report = finder.sniff(code);
+
+        assertTrue(report.stinks());
+        assertEquals(1, report.getAromas().size());
+        assertContainsAroma(report, 6, "RepositorioSinParametros realiza Repositorio, pero buscar() : Entidad no coincide con buscar(id : String) : Entidad (firma incompatible)");
+    }
+
+    @Test
+    public void testParametroVacioEsErrorDeSintaxis() {
+        String code = """
+                @startuml
+                class Repositorio <<interface>> {
+                  + buscar(,) : Entidad
+                }
+                @enduml
+                """;
+
+        // la gramatica no acepta un parametro vacio, el framework corta antes de llegar al sniffer
+        assertThrows(IllegalArgumentException.class, () -> finder.sniff(code));
     }
 
     @Test

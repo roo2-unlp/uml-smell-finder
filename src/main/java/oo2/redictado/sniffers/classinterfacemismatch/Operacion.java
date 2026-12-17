@@ -15,13 +15,18 @@ public record Operacion(String nombre, List<Parametro> parametros, String retorn
         return nombre.equals(otra.nombre());
     }
 
-    // misma firma = mismo nombre y mismos tipos de parametros en el mismo orden (los nombres no importan)
+    // misma firma = mismo nombre, misma cantidad de parametros y mismos tipos en el mismo orden
+    // (los nombres no importan)
     public boolean tieneLaMismaFirmaQue(Operacion otra) {
-        return tieneElMismoNombreQue(otra) && tiposDeParametros().equals(otra.tiposDeParametros());
-    }
-
-    public List<String> tiposDeParametros() {
-        return parametros.stream().map(Parametro::tipo).toList();
+        if (!tieneElMismoNombreQue(otra) || parametros.size() != otra.parametros().size()) {
+            return false;
+        }
+        for (int i = 0; i < parametros.size(); i++) {
+            if (!parametros.get(i).tieneTipoCompatibleCon(otra.parametros().get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // escala de la documentacion: + > ~ > # > -
