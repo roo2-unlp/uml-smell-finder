@@ -10,7 +10,7 @@ No se reporta mismatch para clases abstractas que difieren la implementación, i
 
 ## Detección
 
-El sniffer recorre el árbol de sintaxis generado a partir del diagrama PlantUML y reúne los clasificadores, sus operaciones y sus relaciones. Reconoce una interfaz tanto si se declara con `interface Nombre` como si se declara como `class Nombre <<interface>>`. Interpreta como realización las relaciones PlantUML `Interfaz <|.. Clase` y `Clase ..|> Interfaz`. También registra las relaciones de herencia para considerar las operaciones heredadas por la clase y las operaciones heredadas por una interfaz.
+El sniffer recorre el árbol de sintaxis generado a partir del diagrama PlantUML y reúne los clasificadores, sus operaciones y sus relaciones. Reconoce una interfaz tanto si se declara con `interface Nombre` como si se declara como `class Nombre <<interface>>`. Interpreta como realización las relaciones PlantUML `Interfaz <|.. Clase` y `Clase ..|> Interfaz`, y también la declaración `class Clase implements Interfaz`. También registra las relaciones de herencia para considerar las operaciones heredadas por la clase y las operaciones heredadas por una interfaz.
 
 Para cada relación entre una clase concreta y una interfaz, toma las operaciones del contrato de esa interfaz y las compara con las operaciones propias y heredadas disponibles en la clase. Antes de comparar, normaliza cada operación para obtener su nombre, parámetros y tipos, retorno, visibilidad y modificadores. Los atributos no forman parte de esta comparación.
 
